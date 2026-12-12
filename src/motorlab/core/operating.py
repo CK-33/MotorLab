@@ -50,11 +50,11 @@ class LoadAnalysis:
         return self.starting_motor_torque - self.starting_load_torque
 
     def verdict(self) -> str:
-        m, l = self.starting_motor_torque, self.starting_load_torque
+        motor_t, load_t = self.starting_motor_torque, self.starting_load_torque
         if not self.starts:
             text = (
-                f"O motor NÃO parte: com o rotor parado produz {_num(m)} N·m e a carga "
-                f"exige {_num(l)} N·m (faltam {_num(-self.starting_margin)} N·m)."
+                f"O motor NÃO parte: com o rotor parado produz {_num(motor_t)} N·m e a carga "
+                f"exige {_num(load_t)} N·m (faltam {_num(-self.starting_margin)} N·m)."
             )
             if self.crossings:
                 parts = [
