@@ -74,6 +74,6 @@ def simulate_acceleration(
             reached = w >= omega_stop
 
     t_arr, w_arr = np.array(ts), np.array(ws)
-    tm = np.array([float(motor_torque(wi, ti)) for wi, ti in zip(w_arr, t_arr)])
+    tm = np.array([float(motor_torque(wi, ti)) for wi, ti in zip(w_arr, t_arr, strict=True)])
     tl = np.array([float(load(wi)) for wi in w_arr])
     return Acceleration(t_arr, w_arr, tm, tl, reached)

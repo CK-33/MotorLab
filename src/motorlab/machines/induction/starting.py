@@ -188,7 +188,7 @@ def simulate_start(
 
     v_arr = np.empty_like(acc.t)
     z_arr = np.empty_like(acc.t)
-    for k, (ti, wi) in enumerate(zip(acc.t, acc.omega)):
+    for k, (ti, wi) in enumerate(zip(acc.t, acc.omega, strict=True)):
         v_arr[k], z_arr[k] = method.factors(float(ti), float(wi))
     current = v_arr / z_arr * np.interp(acc.omega, omegas, i_tab)
 
