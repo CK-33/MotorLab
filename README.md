@@ -41,3 +41,10 @@ python -m pip install -e ".[dev]"
 pytest
 ruff check .
 ```
+
+## Como rodar o app
+
+```powershell
+pip install -e ".[dev,app]"
+streamlit run app/streamlit_app.py
+```
