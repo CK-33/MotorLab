@@ -3,119 +3,202 @@
 Executar na raiz do repositório:  streamlit run app/streamlit_app.py
 """
 
+from __future__ import annotations
+
+import contextlib
+import sys
+from pathlib import Path
+
 import streamlit as st
 
-from motorlab.core.operating import analyze_load
-from motorlab.core.provenance import ProcedureRecord
-from motorlab.machines.induction.estimation.from_tests import (
+_APP_DIR = Path(__file__).resolve().parent
+if str(_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(_APP_DIR))
+
+from charts import (  # noqa: E402
+    plotly_efficiency_power_factor,
+    plotly_start_time,
+    plotly_start_torques,
+    plotly_torque_speed,
+)
+from formatting import (  # noqa: E402
+    UNICODE_PARAMETER_LABELS,
+    UNICODE_PARAMETER_SHORT,
+    dot_comparison_table,
+    dot_decimals,
+    dot_losses_table,
+    dot_parameter_table,
+    fmt_dot,
+    format_banner_text,
+    format_report_markdown,
+    unicode_thevenin_metrics,
+)
+from presets import PRESET_NAMES, apply_selected_preset, init_session_state  # noqa: E402
+from schematic import circuit_svg  # noqa: E402
+
+from motorlab.core.operating import analyze_load  # noqa: E402
+from motorlab.core.provenance import ProcedureRecord  # noqa: E402
+from motorlab.machines.induction.estimation.from_tests import (  # noqa: E402
     LockedRotorData,
     NoLoadData,
     estimate_from_tests,
     stator_resistance_from_dc,
 )
-from motorlab.machines.induction.losses import LossAssumptions, balance_at_speed
-from motorlab.machines.induction.operating_point import operate_at_speed
-from motorlab.machines.induction.params import InductionMotor, Supply
-from motorlab.machines.induction.regions import Region
-from motorlab.machines.induction.starting import simulate_start
-from motorlab.machines.induction.torque_speed import sync_omega, torque_of_speed
-from motorlab.report.plots import (
-    plot_efficiency_power_factor,
-    plot_start,
-    plot_torque_speed,
+from motorlab.machines.induction.losses import (  # noqa: E402
+    LossAssumptions,
+    balance_at_output,
+    balance_at_speed,
 )
-from motorlab.report.report import Limits, build_report
-from motorlab.ui.model import (
+from motorlab.machines.induction.operating_point import operate_at_speed  # noqa: E402
+from motorlab.machines.induction.params import InductionMotor, Supply  # noqa: E402
+from motorlab.machines.induction.regions import Region  # noqa: E402
+from motorlab.machines.induction.starting import simulate_start  # noqa: E402
+from motorlab.machines.induction.thevenin import max_torque  # noqa: E402
+from motorlab.machines.induction.torque_speed import sync_omega, torque_of_speed  # noqa: E402
+from motorlab.report.report import UNKNOWN, Limits, build_report  # noqa: E402
+from motorlab.ui.model import (  # noqa: E402
     LOAD_KINDS,
-    MD1_DEFAULTS,
     ORIGIN_CHOICES,
-    PARAMETER_LABELS,
     START_KINDS,
     build_load,
     build_start_method,
     circuit_parameters,
-    comparison_table,
-    fmt,
     manual_quantities,
-    parameter_table,
-    thevenin_summary,
 )
 
 st.set_page_config(page_title="MotorLab", layout="wide")
+init_session_state()
+
 st.title("MotorLab — motor de indução trifásico")
 st.caption(
     "Modelo de regime permanente com parâmetros constantes (v1): sem efeito pelicular nem "
-    "saturação. Perdas de ferro, atrito e suplementares são assumidas."
+    "saturação. Perdas no ferro, de atrito/ventilação e suplementares são assumidas."
 )
+
+
+def _set_speed(target: int) -> None:
+    st.session_state["speed_rpm"] = int(target)
+
 
 # ----------------------------------------------------------------------------- barra lateral
 with st.sidebar:
-    st.header("Motor e alimentação")
-    poles = st.selectbox("Número de polos", [2, 4, 6, 8], index=1)
-    v_line = st.number_input(
-        "Tensão de linha (V)", min_value=50.0, max_value=15000.0, value=380.0, step=10.0
+    st.header("Pré-configuração")
+    st.selectbox(
+        "Preset de motor e carga",
+        PRESET_NAMES,
+        key="preset_name",
+        on_change=apply_selected_preset,
     )
-    frequency = st.selectbox("Frequência (Hz)", [50.0, 60.0], index=1)
+
+    st.header("Motor e alimentação")
+    poles = st.selectbox("Número de polos", [2, 4, 6, 8], key="poles")
+    v_line = st.number_input(
+        "Tensão de linha (V)",
+        min_value=50.0,
+        max_value=15000.0,
+        step=10.0,
+        format="%.1f",
+        key="v_line",
+    )
+    frequency = st.selectbox("Frequência (Hz)", [50.0, 60.0], key="frequency")
 
     st.header("Parâmetros do circuito")
     source = st.radio(
-        "Como obter os parâmetros", ["Digitar valores", "Calcular a partir de ensaios"]
+        "Como obter os parâmetros",
+        ["Digitar valores", "Calcular a partir de ensaios"],
+        key="param_source",
     )
     quantities = {}
     if source == "Digitar valores":
         st.caption("Valores iniciais: motor didático MD-1 (hipotético, da apostila).")
         values, origins = {}, {}
-        for name, label in PARAMETER_LABELS.items():
+        for name, label in UNICODE_PARAMETER_LABELS.items():
             values[name] = st.number_input(
                 label + " [Ω]",
                 min_value=0.0001,
-                value=MD1_DEFAULTS[name],
                 step=0.05,
                 format="%.4f",
                 key=f"val_{name}",
             )
         with st.expander("Origem de cada parâmetro"):
-            st.caption("Diga de onde vem cada valor. Sem informação, fica como assumida.")
-            for name, label in PARAMETER_LABELS.items():
-                origins[name] = st.selectbox(label, list(ORIGIN_CHOICES), key=f"org_{name}")
+            st.caption("Informe a origem de cada valor. Sem informação, fica como assumida.")
+            for name, short_label in UNICODE_PARAMETER_SHORT.items():
+                origins[name] = st.selectbox(
+                    f"Origem de {short_label}",
+                    list(ORIGIN_CHOICES),
+                    key=f"org_{name}",
+                )
         quantities = manual_quantities(values, origins)
     else:
         with st.expander("Registro dos ensaios", expanded=True):
-            method = st.text_input("Método", "IEEE Std 112, método B")
-            standard = st.text_input("Norma", "IEEE Std 112")
-            edition = st.text_input("Edição da norma", "não informada")
-            t_ref = st.number_input("Temperatura de referência (°C)", value=75.0)
-            f_ref = st.number_input("Frequência nominal (Hz)", value=float(frequency))
+            method_name = st.text_input("Método", key="test_method")
+            standard = st.text_input("Norma", key="test_standard")
+            edition = st.text_input("Edição da norma", key="test_edition")
+            t_ref = st.number_input(
+                "Temperatura de referência (°C)", format="%.1f", key="test_t_ref"
+            )
+            f_ref = st.number_input(
+                "Frequência nominal (Hz)", min_value=1.0, format="%.1f", key="test_f_ref"
+            )
         with st.expander("Ensaio de resistência CC", expanded=True):
             r_term = st.number_input(
                 "Resistência entre bornes (Ω)",
                 min_value=0.0001,
-                value=1.0,
                 format="%.4f",
+                key="test_r_term",
             )
-            conn = st.selectbox("Ligação", ["Y", "D"])
-            t_meas = st.number_input("Temperatura da medida (°C)", value=75.0)
+            conn = st.selectbox("Ligação", ["Y", "D"], key="test_conn")
+            t_meas = st.number_input("Temperatura da medida (°C)", format="%.1f", key="test_t_meas")
         with st.expander("Ensaio a vazio", expanded=True):
-            nl_v = st.number_input("Tensão de linha (V) ", min_value=1.0, value=380.0)
-            nl_i = st.number_input("Corrente (A) ", min_value=0.01, value=7.14, format="%.3f")
-            nl_p = st.number_input("Potência trifásica (W) ", min_value=0.01, value=76.0)
+            nl_v = st.number_input(
+                "Tensão de linha a vazio (V)", min_value=1.0, format="%.1f", key="test_nl_v"
+            )
+            nl_i = st.number_input(
+                "Corrente a vazio (A)", min_value=0.01, format="%.3f", key="test_nl_i"
+            )
+            nl_p = st.number_input(
+                "Potência trifásica a vazio (W)", min_value=0.01, format="%.1f", key="test_nl_p"
+            )
         with st.expander("Ensaio de rotor bloqueado", expanded=True):
-            lr_v = st.number_input("Tensão de linha (V)  ", min_value=1.0, value=69.3)
-            lr_i = st.number_input("Corrente (A)  ", min_value=0.01, value=17.19, format="%.3f")
-            lr_p = st.number_input("Potência trifásica (W)  ", min_value=0.01, value=771.0)
-            lr_f = st.number_input("Frequência do ensaio (Hz)", min_value=1.0, value=float(f_ref))
-        frac = st.slider("X1/(X1+X'2) — regra empírica (assumida)", 0.2, 0.8, 0.5, 0.01)
+            lr_v = st.number_input(
+                "Tensão de linha com rotor bloqueado (V)",
+                min_value=1.0,
+                format="%.1f",
+                key="test_lr_v",
+            )
+            lr_i = st.number_input(
+                "Corrente com rotor bloqueado (A)",
+                min_value=0.01,
+                format="%.3f",
+                key="test_lr_i",
+            )
+            lr_p = st.number_input(
+                "Potência trifásica com rotor bloqueado (W)",
+                min_value=0.01,
+                format="%.1f",
+                key="test_lr_p",
+            )
+            lr_f = st.number_input(
+                "Frequência do ensaio (Hz)", min_value=1.0, format="%.1f", key="test_lr_f"
+            )
+        frac = st.slider(
+            "X₁ / (X₁ + X'₂) — regra empírica (assumida)",
+            0.2,
+            0.8,
+            step=0.01,
+            key="test_x1_frac",
+        )
         try:
-            dc_record = ProcedureRecord(method, standard, edition, t_ref, f_ref)
+            dc_record = ProcedureRecord(method_name, standard, edition, t_ref, f_ref)
             r1_q = stator_resistance_from_dc(r_term, conn, dc_record, t_meas)
-            lr_record = ProcedureRecord(method, standard, edition, t_ref, lr_f)
+            lr_record = ProcedureRecord(method_name, standard, edition, t_ref, lr_f)
             est = estimate_from_tests(
                 r1_q,
                 NoLoadData(
                     nl_v,
                     nl_i,
                     nl_p,
-                    ProcedureRecord(method, standard, edition, t_ref, f_ref),
+                    ProcedureRecord(method_name, standard, edition, t_ref, f_ref),
                 ),
                 LockedRotorData(lr_v, lr_i, lr_p, lr_record),
                 rated_frequency=f_ref,
@@ -123,18 +206,29 @@ with st.sidebar:
             )
             quantities = est.quantities
         except ValueError as err:
-            st.error(f"Ensaios inconsistentes: {err}")
+            st.error(f"Ensaios inconsistentes: {dot_decimals(str(err))}")
             st.stop()
 
     st.header("Perdas assumidas")
     st.caption("Valores do exemplo da apostila (MD-1). Ajuste ao seu motor.")
-    iron = st.number_input("Ferro (W)", min_value=0.0, value=150.0, step=10.0)
-    fw = st.number_input("Atrito e ventilação (W)", min_value=0.0, value=100.0, step=10.0)
+    iron = st.number_input("Ferro (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_iron")
+    fw = st.number_input(
+        "Atrito e ventilação (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_fw"
+    )
     stray = st.number_input(
-        "Suplementares (% de Pconv)", min_value=0.0, max_value=5.0, value=0.5, step=0.1
+        "Suplementares (% da potência convertida)",
+        min_value=0.0,
+        max_value=5.0,
+        step=0.1,
+        format="%.2f",
+        key="loss_stray",
     )
     rated_kw = st.number_input(
-        "Potência nominal de referência (kW)", min_value=0.0, value=8.5, step=0.5
+        "Potência nominal de referência (kW)",
+        min_value=0.0,
+        step=0.5,
+        format="%.2f",
+        key="rated_kw",
     )
 
 try:
@@ -143,71 +237,101 @@ try:
     supply = Supply(float(v_line), float(frequency))
     loss = LossAssumptions(float(iron), float(fw), float(stray) / 100.0)
 except ValueError as err:
-    st.error(f"Dados inválidos: {err}")
+    st.error(f"Dados inválidos: {dot_decimals(str(err))}")
     st.stop()
 
 ns = motor.sync_speed_rpm(supply)
 
 with st.sidebar:
-    st.header("Condição de operação")
-    speed = st.slider(
-        "Velocidade do eixo (rpm)",
-        min_value=int(-0.5 * ns),
-        max_value=int(1.5 * ns),
-        value=round(0.97 * ns),
-        step=1,
-    )
-
     st.header("Carga e partida")
-    kind = st.selectbox("Carga", LOAD_KINDS, index=2)
-    kw = {}
+    kind = st.selectbox("Carga", LOAD_KINDS, key="load_kind")
+    kw: dict[str, float] = {}
     if kind != LOAD_KINDS[0]:
         if kind == LOAD_KINDS[4]:
-            kw["power"] = st.number_input("Potência (W)", min_value=1.0, value=5000.0, step=100.0)
+            kw["power"] = st.number_input(
+                "Potência (W)", min_value=1.0, step=100.0, format="%.1f", key="load_power"
+            )
             kw["speed_min_rpm"] = st.number_input(
-                "Velocidade mínima da faixa (rpm)", min_value=1.0, value=700.0
+                "Velocidade mínima da faixa (rpm)",
+                min_value=1.0,
+                step=10.0,
+                format="%.1f",
+                key="load_speed_min_rpm",
             )
         else:
             kw["torque"] = st.number_input(
-                "Torque nominal da carga (N·m)", min_value=0.0, value=44.0, step=1.0
+                "Torque nominal da carga (N·m)",
+                min_value=0.0,
+                step=1.0,
+                format="%.1f",
+                key="load_torque",
             )
             kw["speed_rpm"] = st.number_input(
                 "Velocidade nominal da carga (rpm)",
                 min_value=1.0,
-                value=1750.0,
                 step=10.0,
+                format="%.1f",
+                key="load_speed_rpm",
             )
             if kind == LOAD_KINDS[3]:
                 kw["torque_static"] = st.number_input(
-                    "Torque estático (N·m)", min_value=0.0, value=10.0
+                    "Torque estático (N·m)",
+                    min_value=0.0,
+                    step=1.0,
+                    format="%.1f",
+                    key="load_torque_static",
                 )
     inertia = st.number_input(
         "Inércia total no eixo (kg·m²)",
         min_value=0.001,
-        value=0.5,
         step=0.1,
         format="%.3f",
+        key="inertia",
     )
-    start_kind = st.selectbox("Método de partida", START_KINDS)
-    start_kw = {}
+    start_kind = st.selectbox("Método de partida", START_KINDS, key="start_kind")
+    start_kw: dict[str, float] = {}
     if start_kind == START_KINDS[1]:
         start_kw["switch_rpm"] = st.number_input(
             "Comutar para triângulo em (rpm)",
             min_value=1.0,
-            value=float(round(0.78 * ns)),
+            step=10.0,
+            format="%.1f",
+            key="start_switch_rpm",
         )
     elif start_kind == START_KINDS[2]:
-        start_kw["k"] = st.slider("Tensão inicial k (fração da nominal)", 0.2, 1.0, 0.7, 0.01)
+        start_kw["k"] = st.slider(
+            "Tensão inicial k (fração da nominal)",
+            0.2,
+            1.0,
+            step=0.01,
+            key="start_soft_k",
+        )
         start_kw["ramp_time"] = st.number_input(
-            "Tempo de rampa (s, 0 = tensão constante)", min_value=0.0, value=0.0
+            "Tempo de rampa (s, 0 = tensão constante)",
+            min_value=0.0,
+            step=0.5,
+            format="%.2f",
+            key="start_ramp_time",
         )
 
     st.header("Critérios (opcionais)")
-    use_limits = st.checkbox("Definir limites para o relatório")
+    use_limits = st.checkbox("Definir limites para o relatório", key="use_limits")
     limits = Limits(rated_output=rated_kw * 1e3 if rated_kw > 0 else None)
     if use_limits:
-        t_lim = st.number_input("Tempo máximo de partida (s)", min_value=0.1, value=3.0)
-        i_lim = st.number_input("Corrente máxima de partida (A)", min_value=1.0, value=100.0)
+        t_lim = st.number_input(
+            "Tempo máximo de partida (s)",
+            min_value=0.1,
+            step=0.5,
+            format="%.2f",
+            key="limit_start_time",
+        )
+        i_lim = st.number_input(
+            "Corrente máxima de partida (A)",
+            min_value=1.0,
+            step=5.0,
+            format="%.1f",
+            key="limit_start_current",
+        )
         limits = Limits(limits.rated_output, t_lim, i_lim)
 
 load = build_load(kind, **kw)
@@ -219,55 +343,99 @@ tab_op, tab_curves, tab_start, tab_params, tab_report = st.tabs(
 )
 
 with tab_op:
-    op = operate_at_speed(motor, supply, float(speed))
-    bal = balance_at_speed(motor, supply, loss, float(speed))
-    if op.region is Region.MOTOR:
-        st.success(op.verdict())
-    elif op.region is Region.BRAKING:
-        st.warning(op.verdict())
-    else:
-        st.info(op.verdict())
-    c = st.columns(4)
-    c[0].metric("Velocidade síncrona", fmt(op.sync_speed_rpm, 0, " rpm"))
-    c[1].metric("Escorregamento", fmt(op.slip * 100, 2, " %"))
-    c[2].metric("Frequência do rotor", fmt(op.rotor_frequency, 2, " Hz"))
-    c[3].metric("Região", op.region.value)
-    c = st.columns(4)
-    c[0].metric("Torque eletromagnético", fmt(bal.torque_em, 1, " N·m"))
-    c[1].metric("Torque de eixo", fmt(bal.torque_shaft, 1, " N·m"))
-    c[2].metric("Potência de entrada", fmt(bal.p_in / 1e3, 2, " kW"))
-    c[3].metric("Potência no eixo", fmt(bal.p_out / 1e3, 2, " kW"))
-    c = st.columns(4)
-    c[0].metric("Rendimento", fmt(bal.efficiency * 100, 1, " %"))
-    c[1].metric("Fator de potência", fmt(bal.power_factor, 3))
-    c[2].metric("Corrente de linha", fmt(bal.line_current_abs, 1, " A"))
-    c[3].metric("Corrente nos enrolamentos", fmt(bal.stator_current_abs, 1, " A"))
-    st.pyplot(plot_torque_speed(motor, supply, speed_rpm=float(speed), load=load))
-    st.subheader("Perdas")
-    st.dataframe(
-        [
-            {
-                "Perda": n,
-                "Potência (W)": round(w, 1),
-                "% da entrada": round(p, 2),
-                "Origem": o,
-            }
-            for n, w, p, o in bal.breakdown()
-        ],
-        hide_index=True,
+    min_speed = int(-0.5 * ns)
+    max_speed = int(1.5 * ns)
+    cur_speed = int(st.session_state["speed_rpm"])
+    if cur_speed < min_speed or cur_speed > max_speed:
+        st.session_state["speed_rpm"] = max(min_speed, min(max_speed, cur_speed))
+
+    s_max, _ = max_torque(motor, supply)
+    n_tmax = max(min_speed, min(max_speed, round((1.0 - s_max) * ns)))
+    n_sync_btn = max(min_speed, min(max_speed, round(ns)))
+    nominal_rpm = round(0.97 * ns)
+    if rated_kw > 0:
+        with contextlib.suppress(ValueError):
+            nominal_rpm = round(balance_at_output(motor, supply, loss, rated_kw * 1e3).speed_rpm)
+    elif load is not None:
+        _op_load = analyze_load(torque_of_speed(motor, supply), load, sync_omega(motor, supply))
+        if _op_load.operating is not None:
+            nominal_rpm = round(_op_load.operating.speed_rpm)
+    nominal_rpm = max(min_speed, min(max_speed, nominal_rpm))
+
+    b_cols = st.columns(4)
+    b_cols[0].button("Partida (0 rpm)", on_click=_set_speed, args=(0,), use_container_width=True)
+    b_cols[1].button("Nominal", on_click=_set_speed, args=(nominal_rpm,), use_container_width=True)
+    b_cols[2].button("Tₘáₓ", on_click=_set_speed, args=(n_tmax,), use_container_width=True)
+    b_cols[3].button(
+        "Síncrona (nₛ)", on_click=_set_speed, args=(n_sync_btn,), use_container_width=True
     )
 
+    speed = st.slider(
+        "Velocidade do eixo (rpm)",
+        min_value=min_speed,
+        max_value=max_speed,
+        step=1,
+        key="speed_rpm",
+    )
+
+    op = operate_at_speed(motor, supply, float(speed))
+    bal = balance_at_speed(motor, supply, loss, float(speed))
+    st.caption(
+        f"Velocidade síncrona $n_s = {op.sync_speed_rpm:.0f}$ rpm · "
+        f"Escorregamento $s = {op.slip * 100:.2f}\\%$ · "
+        f"Torque máximo $T_{{\\text{{máx}}}}$ em ${n_tmax:.0f}$ rpm"
+    )
+
+    verdict_md = format_banner_text(op.verdict())
+    if op.region is Region.MOTOR:
+        st.success(verdict_md)
+    elif op.region is Region.BRAKING:
+        st.warning(verdict_md)
+    else:
+        st.info(verdict_md)
+
+    c = st.columns(4)
+    c[0].metric("Velocidade síncrona (nₛ)", fmt_dot(op.sync_speed_rpm, 0, " rpm"))
+    c[1].metric("Escorregamento (s)", fmt_dot(op.slip * 100, 2, " %"))
+    c[2].metric("Frequência do rotor (fᵣ)", fmt_dot(op.rotor_frequency, 2, " Hz"))
+    c[3].metric("Região", op.region.value)
+
+    c = st.columns(4)
+    c[0].metric("Torque eletromagnético (τₑₘ)", fmt_dot(bal.torque_em, 1, " N·m"))
+    c[1].metric("Torque de eixo (τₑᵢₓₒ)", fmt_dot(bal.torque_shaft, 1, " N·m"))
+    c[2].metric("Potência de entrada", fmt_dot(bal.p_in / 1e3, 2, " kW"))
+    c[3].metric("Potência no eixo", fmt_dot(bal.p_out / 1e3, 2, " kW"))
+
+    c = st.columns(4)
+    c[0].metric("Rendimento (η)", fmt_dot(bal.efficiency * 100, 1, " %"))
+    c[1].metric("Fator de potência (cos φ)", fmt_dot(bal.power_factor, 3))
+    c[2].metric("Corrente de linha (I₁)", fmt_dot(bal.line_current_abs, 1, " A"))
+    c[3].metric("Corrente nos enrolamentos", fmt_dot(bal.stator_current_abs, 1, " A"))
+
+    st.plotly_chart(
+        plotly_torque_speed(motor, supply, speed_rpm=float(speed), load=load),
+        use_container_width=True,
+    )
+    st.subheader("Perdas")
+    st.dataframe(dot_losses_table(bal), hide_index=True, use_container_width=True)
+
 with tab_curves:
-    st.pyplot(plot_torque_speed(motor, supply, load=load))
+    st.plotly_chart(
+        plotly_torque_speed(motor, supply, load=load),
+        use_container_width=True,
+    )
     if rated_kw > 0:
         try:
-            st.pyplot(plot_efficiency_power_factor(motor, supply, loss, rated_kw * 1e3))
+            st.plotly_chart(
+                plotly_efficiency_power_factor(motor, supply, loss, rated_kw * 1e3),
+                use_container_width=True,
+            )
         except ValueError as err:
-            st.warning(f"Curva de carga parcial indisponível: {err}")
+            st.warning(f"Curva de carga parcial indisponível: {dot_decimals(str(err))}")
     else:
         st.info(
-            "Informe a potência nominal de referência para ver rendimento e "
-            "fator de potência × carga."
+            "Informe a potência nominal de referência para ver rendimento ($\\eta$) e "
+            "fator de potência ($\\cos\\varphi$) × carga."
         )
 
 with tab_start:
@@ -275,25 +443,35 @@ with tab_start:
         st.info("Escolha uma carga na barra lateral para analisar o ponto de operação e a partida.")
     else:
         analysis = analyze_load(torque_of_speed(motor, supply), load, sync_omega(motor, supply))
-        (st.success if analysis.starts else st.error)(analysis.verdict())
+        (st.success if analysis.starts else st.error)(format_banner_text(analysis.verdict()))
         result = simulate_start(motor, supply, load, float(inertia), method, t_max=20.0)
-        (st.success if result.reached else st.error)(result.verdict())
-        st.pyplot(plot_start(result))
+        (st.success if result.reached else st.error)(format_banner_text(result.verdict()))
+
+        col_l, col_r = st.columns(2)
+        col_l.plotly_chart(plotly_start_torques(result), use_container_width=True)
+        col_r.plotly_chart(plotly_start_time(result), use_container_width=True)
+
         st.subheader("Métodos de partida: corrente e torque com o rotor parado")
-        st.dataframe(comparison_table(motor, supply, start_kw.get("k", 0.7)), hide_index=True)
+        st.dataframe(
+            dot_comparison_table(motor, supply, float(st.session_state["start_soft_k"])),
+            hide_index=True,
+            use_container_width=True,
+        )
         st.caption(
             "Corrente e torque pelo modelo quase estático; o pico real de "
             "comutação Y→Δ exige o modelo dq (v3)."
         )
 
 with tab_params:
-    st.subheader("Circuito equivalente")
-    st.dataframe(parameter_table(quantities), hide_index=True)
+    st.subheader("Circuito equivalente por fase")
+    st.html(circuit_svg(quantities, supply))
+    st.dataframe(dot_parameter_table(quantities), hide_index=True, use_container_width=True)
+
     st.subheader("Equivalente de Thévenin e partida")
-    summary = thevenin_summary(motor, supply)
+    summary_items = unicode_thevenin_metrics(motor, supply)
     cols = st.columns(4)
-    for i, (name, value) in enumerate(summary.items()):
-        cols[i % 4].metric(name, fmt(value, 3 if abs(value) < 10 else 1))
+    for i, (name, value_str) in enumerate(summary_items):
+        cols[i % 4].metric(name, value_str)
 
 with tab_report:
     if load is None:
@@ -309,11 +487,24 @@ with tab_report:
             limits,
             title="Relatório do motor",
         )
-        text = report.to_markdown()
-        st.markdown(text)
+        clean_md = format_report_markdown(report.to_markdown())
+        unverified = [c.name for c in report.checks if c.status == UNKNOWN]
+        banner_msg = f"**Veredito: {report.overall}.**"
+        if unverified:
+            banner_msg += (
+                " Itens não verificados (sem critério informado): " + ", ".join(unverified) + "."
+            )
+        if report.overall == "ATENDE":
+            st.success(banner_msg)
+        elif report.overall == "NÃO ATENDE":
+            st.error(banner_msg)
+        else:
+            st.warning(banner_msg)
+
         st.download_button(
             "Baixar relatório (.md)",
-            text,
+            clean_md,
             file_name="relatorio_motorlab.md",
             mime="text/markdown",
         )
+        st.markdown(clean_md)
