@@ -144,3 +144,35 @@ def dot_comparison_table(
             }
         )
     return rows
+
+
+def dot_loss_quantities_table(loss_quantities: dict[str, Any]) -> list[dict[str, str]]:
+    """Linhas da tabela de perdas estimadas/assumidas com ponto decimal."""
+    rows: list[dict[str, str]] = []
+    for name, q in loss_quantities.items():
+        rows.append(
+            {
+                "Perda": name.capitalize(),
+                "Valor": fmt_dot(q.value, 1),
+                "Unidade": q.unit,
+                "Origem": q.origin.value,
+                "Fonte": dot_decimals(str(q.source)),
+            }
+        )
+    return rows
+
+
+def dot_fit_table(fit_rows: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Tabela Comparação Catálogo × Modelo (Resíduos) formatada com ponto decimal."""
+    rows: list[dict[str, str]] = []
+    for r in fit_rows:
+        item = {
+            "Grandeza": str(r["name"]),
+            "Catálogo": fmt_dot(float(r["catalog"]), 3),
+            "Modelo": fmt_dot(float(r["model"]), 3),
+            "Erro (%)": fmt_dot(float(r["error_pct"]), 2),
+        }
+        if "weight" in r:
+            item["Peso"] = fmt_dot(float(r["weight"]), 1)
+        rows.append(item)
+    return rows

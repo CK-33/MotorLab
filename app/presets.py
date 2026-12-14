@@ -7,8 +7,10 @@ from typing import Any
 import streamlit as st
 
 from motorlab.ui.model import LOAD_KINDS, MD1_DEFAULTS, START_KINDS
+from motorlab.validation.catalog_inputs import weg_catalog
 from motorlab.validation.references import MD1, MD1_SUPPLY
 from motorlab.validation.references_md1_losses import MD1_LOSSES, MD1_RATED_OUTPUT_W
+from motorlab.validation.references_weg import WEG_11407291, WEG_11407736, CatalogMotor
 
 _BASE_STATE: dict[str, Any] = {
     "poles": MD1.poles,
@@ -60,7 +62,62 @@ _BASE_STATE: dict[str, Any] = {
     "limit_start_time": 3.0,
     "limit_start_current": 100.0,
     "speed_rpm": round(0.97 * MD1.sync_speed_rpm(MD1_SUPPLY)),
+    "cat_rated_kw": 5.5,
+    "cat_rated_rpm": 1750.0,
+    "cat_in": 11.9,
+    "cat_i0": 6.72,
+    "cat_ip_in": 7.3,
+    "cat_cp_cn": 2.8,
+    "cat_cmax_cn": 3.3,
+    "cat_eff_100": 91.0,
+    "cat_eff_75": 89.5,
+    "cat_eff_50": 89.0,
+    "cat_pf_100": 0.77,
+    "cat_pf_75": 0.70,
+    "cat_pf_50": 0.58,
+    "cat_design_class": "B",
+    "cat_stray_method": "iec",
+    "cat_stray_fraction": 0.5,
+    "cat_iron_share": 0.60,
+    "cat_r1_measured": 0.0,
+    "cat_use_refine": True,
 }
+
+
+def _weg_preset(ref: CatalogMotor) -> dict[str, Any]:
+    cat = weg_catalog(ref)
+    rated_kw = float(cat.rated_power) / 1e3
+    return {
+        **_BASE_STATE,
+        "poles": cat.poles,
+        "v_line": float(cat.v_line),
+        "frequency": float(cat.frequency),
+        "param_source": "Estimar a partir de placa / catálogo",
+        "rated_kw": rated_kw,
+        "inertia": float(ref.inertia_kgm2) if ref.inertia_kgm2 > 0 else 0.05,
+        "load_torque": float(ref.rated_torque_nm),
+        "load_speed_rpm": float(cat.rated_speed_rpm),
+        "speed_rpm": round(cat.rated_speed_rpm),
+        "cat_rated_kw": rated_kw,
+        "cat_rated_rpm": float(cat.rated_speed_rpm),
+        "cat_in": float(cat.rated_current),
+        "cat_i0": float(cat.no_load_current),
+        "cat_ip_in": round(float(cat.start_current) / float(cat.rated_current), 2),
+        "cat_cp_cn": float(cat.start_torque_ratio),
+        "cat_cmax_cn": float(cat.max_torque_ratio or 0.0),
+        "cat_eff_100": round(float(cat.efficiency_100) * 100.0, 2),
+        "cat_eff_75": round(float(cat.efficiency_partial.get(75, 0.0)) * 100.0, 2),
+        "cat_eff_50": round(float(cat.efficiency_partial.get(50, 0.0)) * 100.0, 2),
+        "cat_pf_100": float(cat.power_factor_100 or 0.0),
+        "cat_pf_75": float(cat.power_factor_partial.get(75, 0.0)),
+        "cat_pf_50": float(cat.power_factor_partial.get(50, 0.0)),
+        "cat_design_class": "B",
+        "cat_stray_method": "iec",
+        "cat_iron_share": 0.60,
+        "cat_r1_measured": 0.0,
+        "cat_use_refine": True,
+    }
+
 
 PRESETS: dict[str, dict[str, Any]] = {
     "MD-1 (Apostila)": dict(_BASE_STATE),
@@ -82,6 +139,8 @@ PRESETS: dict[str, dict[str, Any]] = {
         "test_x1_frac": 0.45,
         "use_limits": True,
     },
+    "WEG W22 5.5 kW — Cód. 11407736 (Catálogo)": _weg_preset(WEG_11407736),
+    "WEG W22 7.5 kW — Cód. 11407291 (Catálogo)": _weg_preset(WEG_11407291),
 }
 
 PRESET_NAMES: tuple[str, ...] = tuple(PRESETS.keys())

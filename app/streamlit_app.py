@@ -26,6 +26,8 @@ from formatting import (  # noqa: E402
     UNICODE_PARAMETER_SHORT,
     dot_comparison_table,
     dot_decimals,
+    dot_fit_table,
+    dot_loss_quantities_table,
     dot_losses_table,
     dot_parameter_table,
     fmt_dot,
@@ -60,9 +62,11 @@ from motorlab.ui.model import (  # noqa: E402
     LOAD_KINDS,
     ORIGIN_CHOICES,
     START_KINDS,
+    CatalogUIResult,
     build_load,
     build_start_method,
     circuit_parameters,
+    estimate_catalog_for_ui,
     manual_quantities,
 )
 
@@ -105,10 +109,15 @@ with st.sidebar:
     st.header("Parâmetros do circuito")
     source = st.radio(
         "Como obter os parâmetros",
-        ["Digitar valores", "Calcular a partir de ensaios"],
+        [
+            "Digitar valores",
+            "Calcular a partir de ensaios",
+            "Estimar a partir de placa / catálogo",
+        ],
         key="param_source",
     )
     quantities = {}
+    catalog_res: CatalogUIResult | None = None
     if source == "Digitar valores":
         st.caption("Valores iniciais: motor didático MD-1 (hipotético, da apostila).")
         values, origins = {}, {}
@@ -129,7 +138,7 @@ with st.sidebar:
                     key=f"org_{name}",
                 )
         quantities = manual_quantities(values, origins)
-    else:
+    elif source == "Calcular a partir de ensaios":
         with st.expander("Registro dos ensaios", expanded=True):
             method_name = st.text_input("Método", key="test_method")
             standard = st.text_input("Norma", key="test_standard")
@@ -208,34 +217,185 @@ with st.sidebar:
         except ValueError as err:
             st.error(f"Ensaios inconsistentes: {dot_decimals(str(err))}")
             st.stop()
+    elif source == "Estimar a partir de placa / catálogo":
+        cat_rated_kw = st.number_input(
+            "Potência nominal (kW)", min_value=0.1, step=0.5, format="%.2f", key="cat_rated_kw"
+        )
+        cat_rated_rpm = st.number_input(
+            "Rotação nominal (rpm)", min_value=1.0, step=5.0, format="%.1f", key="cat_rated_rpm"
+        )
+        cat_in = st.number_input(
+            "Corrente nominal Iₙ (A)", min_value=0.01, step=0.5, format="%.2f", key="cat_in"
+        )
+        cat_i0 = st.number_input(
+            "Corrente a vazio I₀ (A)", min_value=0.01, step=0.1, format="%.2f", key="cat_i0"
+        )
+        cat_ip_in = st.number_input(
+            "Razão Iₚ/Iₙ", min_value=1.01, step=0.1, format="%.2f", key="cat_ip_in"
+        )
+        cat_cp_cn = st.number_input(
+            "Razão Cₚ/Cₙ", min_value=0.01, step=0.1, format="%.2f", key="cat_cp_cn"
+        )
+        cat_eff_100 = st.number_input(
+            "Rendimento 100% η₁₀₀% (%)",
+            min_value=1.0,
+            max_value=99.9,
+            step=0.5,
+            format="%.2f",
+            key="cat_eff_100",
+        )
+        cat_pf_100 = st.number_input(
+            "Fator de potência 100% cos φ₁₀₀%",
+            min_value=0.0,
+            max_value=0.999,
+            step=0.01,
+            format="%.3f",
+            key="cat_pf_100",
+        )
+        with st.expander("Dados opcionais e hipóteses"):
+            cat_cmax_cn = st.number_input(
+                "Conjugado máximo Cₘáₓ/Cₙ (0 = omitir)",
+                min_value=0.0,
+                step=0.1,
+                format="%.2f",
+                key="cat_cmax_cn",
+            )
+            cat_eff_75 = st.number_input(
+                "Rendimento 75% η₇₅% (%, 0 = omitir)",
+                min_value=0.0,
+                max_value=99.9,
+                step=0.5,
+                format="%.2f",
+                key="cat_eff_75",
+            )
+            cat_eff_50 = st.number_input(
+                "Rendimento 50% η₅₀% (%, 0 = omitir)",
+                min_value=0.0,
+                max_value=99.9,
+                step=0.5,
+                format="%.2f",
+                key="cat_eff_50",
+            )
+            cat_pf_75 = st.number_input(
+                "Fator de potência 75% cos φ₇₅% (0 = omitir)",
+                min_value=0.0,
+                max_value=0.999,
+                step=0.01,
+                format="%.3f",
+                key="cat_pf_75",
+            )
+            cat_pf_50 = st.number_input(
+                "Fator de potência 50% cos φ₅₀% (0 = omitir)",
+                min_value=0.0,
+                max_value=0.999,
+                step=0.01,
+                format="%.3f",
+                key="cat_pf_50",
+            )
+            cat_design_class = st.selectbox(
+                "Categoria / Classe de projeto",
+                ["B", "A", "C", "D", "rotor bobinado"],
+                key="cat_design_class",
+            )
+            cat_stray_method = st.selectbox(
+                "Método de perdas suplementares",
+                ["iec", "ieee112", "fracao"],
+                key="cat_stray_method",
+            )
+            cat_stray_fraction = 0.5
+            if cat_stray_method == "fracao":
+                cat_stray_fraction = st.number_input(
+                    "Perdas suplementares (% da potência convertida)",
+                    min_value=0.0,
+                    max_value=5.0,
+                    step=0.1,
+                    format="%.2f",
+                    key="cat_stray_fraction",
+                )
+            cat_iron_share = st.slider(
+                "Fração de perdas no ferro sobre rotacionais",
+                0.0,
+                1.0,
+                step=0.05,
+                key="cat_iron_share",
+            )
+            cat_r1_measured = st.number_input(
+                "R₁ medida opcional (Ω, 0.0 = inferir)",
+                min_value=0.0,
+                step=0.05,
+                format="%.4f",
+                key="cat_r1_measured",
+            )
+            cat_use_refine = st.checkbox(
+                "Refinar por mínimos quadrados (7b)",
+                key="cat_use_refine",
+            )
+        try:
+            catalog_res = estimate_catalog_for_ui(
+                poles=int(poles),
+                frequency=float(frequency),
+                v_line=float(v_line),
+                rated_kw=float(cat_rated_kw),
+                rated_rpm=float(cat_rated_rpm),
+                rated_current=float(cat_in),
+                no_load_current=float(cat_i0),
+                ip_in=float(cat_ip_in),
+                cp_cn=float(cat_cp_cn),
+                eff_100_pct=float(cat_eff_100),
+                pf_100=float(cat_pf_100),
+                cmax_cn=float(cat_cmax_cn),
+                eff_75_pct=float(cat_eff_75),
+                eff_50_pct=float(cat_eff_50),
+                pf_75=float(cat_pf_75),
+                pf_50=float(cat_pf_50),
+                design_class=str(cat_design_class),
+                stray_method=str(cat_stray_method),
+                stray_fraction_pct=float(cat_stray_fraction),
+                iron_share=float(cat_iron_share),
+                r1_measured=float(cat_r1_measured),
+                use_refine=bool(cat_use_refine),
+            )
+            quantities = catalog_res.circuit_quantities
+        except ValueError as err:
+            st.error(f"Dados de placa/catálogo inconsistentes: {dot_decimals(str(err))}")
+            st.stop()
 
-    st.header("Perdas assumidas")
-    st.caption("Valores do exemplo da apostila (MD-1). Ajuste ao seu motor.")
-    iron = st.number_input("Ferro (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_iron")
-    fw = st.number_input(
-        "Atrito e ventilação (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_fw"
-    )
-    stray = st.number_input(
-        "Suplementares (% da potência convertida)",
-        min_value=0.0,
-        max_value=5.0,
-        step=0.1,
-        format="%.2f",
-        key="loss_stray",
-    )
-    rated_kw = st.number_input(
-        "Potência nominal de referência (kW)",
-        min_value=0.0,
-        step=0.5,
-        format="%.2f",
-        key="rated_kw",
-    )
+    if catalog_res is None:
+        st.header("Perdas assumidas")
+        st.caption("Valores do exemplo da apostila (MD-1). Ajuste ao seu motor.")
+        iron = st.number_input(
+            "Ferro (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_iron"
+        )
+        fw = st.number_input(
+            "Atrito e ventilação (W)", min_value=0.0, step=10.0, format="%.1f", key="loss_fw"
+        )
+        stray = st.number_input(
+            "Suplementares (% da potência convertida)",
+            min_value=0.0,
+            max_value=5.0,
+            step=0.1,
+            format="%.2f",
+            key="loss_stray",
+        )
+        rated_kw = st.number_input(
+            "Potência nominal de referência (kW)",
+            min_value=0.0,
+            step=0.5,
+            format="%.2f",
+            key="rated_kw",
+        )
+    else:
+        rated_kw = float(cat_rated_kw)
 
 try:
     params = circuit_parameters(quantities)
     motor = InductionMotor(params, int(poles))
     supply = Supply(float(v_line), float(frequency))
-    loss = LossAssumptions(float(iron), float(fw), float(stray) / 100.0)
+    loss = (
+        catalog_res.loss
+        if catalog_res is not None
+        else LossAssumptions(float(iron), float(fw), float(stray) / 100.0)
+    )
 except ValueError as err:
     st.error(f"Dados inválidos: {dot_decimals(str(err))}")
     st.stop()
@@ -472,6 +632,39 @@ with tab_params:
     cols = st.columns(4)
     for i, (name, value_str) in enumerate(summary_items):
         cols[i % 4].metric(name, value_str)
+
+    if catalog_res is not None:
+        st.subheader("Perdas estimadas / assumidas")
+        st.dataframe(
+            dot_loss_quantities_table(catalog_res.loss_quantities),
+            hide_index=True,
+            use_container_width=True,
+        )
+
+        st.subheader("Comparação Catálogo × Modelo (Resíduos)")
+        if catalog_res.refined:
+            conv_msg = (
+                f"Refino por mínimos quadrados (7b) convergiu: custo ponderado "
+                f"`{fmt_dot(catalog_res.cost_initial, 4)}` → "
+                f"`{fmt_dot(catalog_res.cost_final, 4)}`."
+            )
+            if catalog_res.converged:
+                st.success(conv_msg)
+            else:
+                st.warning(
+                    "Refino por mínimos quadrados (7b) atingiu o limite de iterações sem "
+                    f"convergência plena (custo `{fmt_dot(catalog_res.cost_initial, 4)}` → "
+                    f"`{fmt_dot(catalog_res.cost_final, 4)}`)."
+                )
+        st.dataframe(
+            dot_fit_table(catalog_res.fit_rows),
+            hide_index=True,
+            use_container_width=True,
+        )
+        st.info(
+            "Desvios elevados em $C_p/C_n$ na partida são esperados no modelo v1 de parâmetros "
+            "constantes devido à ausência de efeito pelicular nas barras do rotor."
+        )
 
 with tab_report:
     if load is None:
