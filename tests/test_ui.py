@@ -12,6 +12,7 @@ from motorlab.core.loads import (
     StaticHeadPump,
 )
 from motorlab.core.provenance import Origin
+from motorlab.ui.explicacoes import SECTIONS
 from motorlab.ui.model import (
     LOAD_KINDS,
     MD1_DEFAULTS,
@@ -144,3 +145,42 @@ def test_app_estimates_parameters_from_tests_and_still_runs(app_test):
     ).run()
     assert not at.exception
     assert any("MOTOR" in s.value for s in at.success)
+
+
+def test_app_exposes_como_funcionamos_link_on_main_page(app_test):
+    at = app_test.run()
+    assert not at.exception
+    assert any(
+        lb.value == "Como funcionamos?" and lb.url == "?view=como_funcionamos"
+        for lb in at.link_button
+    )
+
+
+def test_como_funcionamos_page_renders_all_sections_and_equations(app_test):
+    at = app_test.run()
+    at.switch_page("app_pages/como_funcionamos.py").run()
+    assert not at.exception
+    assert any("Como funcionamos?" in t.value for t in at.title)
+
+    rendered_headers = [h.value for h in at.header]
+    for section in SECTIONS:
+        assert section.title in rendered_headers
+
+    total_equations = sum(len(section.equations) for section in SECTIONS)
+    assert len(at.get("latex")) == total_equations
+
+    all_markdown = "\n".join(m.value for m in at.markdown)
+    for section in SECTIONS:
+        for ref in section.code:
+            assert ref in all_markdown
+        for ref in section.tests:
+            assert ref in all_markdown
+
+
+def test_como_funcionamos_route_via_query_param(app_test):
+    app_test.query_params["view"] = "como_funcionamos"
+    at = app_test.run()
+    assert not at.exception
+    rendered_headers = [h.value for h in at.header]
+    for section in SECTIONS:
+        assert section.title in rendered_headers
