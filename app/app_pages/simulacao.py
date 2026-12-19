@@ -6,6 +6,7 @@ import contextlib
 import sys
 from pathlib import Path
 
+import numpy as np
 import streamlit as st
 
 _APP_DIR = Path(__file__).resolve().parents[1]
@@ -18,6 +19,7 @@ from charts import (  # noqa: E402
     plotly_start_torques,
     plotly_torque_speed,
 )
+from charts_v2 import plotly_double_cage_blind_overlay  # noqa: E402
 from formatting import (  # noqa: E402
     UNICODE_PARAMETER_LABELS,
     UNICODE_PARAMETER_SHORT,
@@ -37,6 +39,12 @@ from schematic import circuit_svg  # noqa: E402
 
 from motorlab.core.operating import analyze_load  # noqa: E402
 from motorlab.core.provenance import ProcedureRecord  # noqa: E402
+from motorlab.machines.induction.estimation.double_cage_7c import (  # noqa: E402
+    DoubleCageFitConfig,
+    DoubleCageTrainingTargets,
+    _eval_nodal,
+    estimate_double_cage_7c,
+)
 from motorlab.machines.induction.estimation.from_tests import (  # noqa: E402
     LockedRotorData,
     NoLoadData,
@@ -66,8 +74,25 @@ from motorlab.ui.model import (  # noqa: E402
     estimate_catalog_for_ui,
     manual_quantities,
 )
+from motorlab.ui.v2_panel import (  # noqa: E402
+    DEFAULT_M14_SNAPSHOT,
+    ROTOR_DOUBLE_LABEL,
+    ROTOR_MODEL_OPTIONS,
+    build_blind_split_table,
+    build_envelope_rows,
+    underdetermination_warning,
+    v2_status_css,
+)
+from motorlab.validation.catalog_curves import (  # noqa: E402
+    MD1_CURVES,
+    WEG_11407291_CURVES,
+    WEG_11407736_CURVES,
+    BlindSplit,
+    CatalogCurves,
+)
 
 init_session_state()
+st.markdown(v2_status_css(), unsafe_allow_html=True)
 
 with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
     st.title("MotorLab — motor de indução trifásico", width="content")
@@ -670,6 +695,121 @@ with tab_params:
             "Desvios elevados em $C_p/C_n$ na partida são esperados no modelo v1 de parâmetros "
             "constantes devido à ausência de efeito pelicular nas barras do rotor."
         )
+
+    @st.fragment
+    def _render_v2_validation_panel() -> None:
+        preset_name = str(st.session_state.get("preset_name", ""))
+        curves: CatalogCurves | None = None
+        if "11407291" in preset_name:
+            curves = WEG_11407291_CURVES
+        elif "11407736" in preset_name:
+            curves = WEG_11407736_CURVES
+        elif "MD-1" in preset_name:
+            curves = MD1_CURVES
+
+        with st.expander(
+            "Dupla gaiola (v2 — 7c) e validacao cega (M14)",
+            expanded=False,
+        ):
+            rotor_choice = st.radio(
+                "Modelo de rotor (exploratorio v2)",
+                ROTOR_MODEL_OPTIONS,
+                horizontal=True,
+                key="v2_rotor_model_choice",
+            )
+            snap = DEFAULT_M14_SNAPSHOT
+            st.markdown(
+                f'<div class="ml-v2-card">'
+                f"<strong>Validacao cega M14 ({snap.motor_id}, commit {snap.commit_ref}):</strong> "
+                f'<span class="ml-v2-badge-ok">{snap.n_passed} APROVADO</span> '
+                f'<span class="ml-v2-badge-ng">{snap.n_failed} INSUFICIENTE</span> '
+                f"({snap.score_label})<br><small>{snap.note}</small></div>",
+                unsafe_allow_html=True,
+            )
+            st.dataframe(
+                [
+                    {
+                        "Criterio": v.criterion,
+                        "Medido": v.measured,
+                        "Limiar": v.threshold,
+                        "Status": v.status,
+                    }
+                    for v in snap.verdicts
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+
+            warn_msg = underdetermination_warning(curves)
+            if warn_msg is not None:
+                st.warning(warn_msg)
+
+            if curves is not None:
+                split = BlindSplit(test_curves=curves)
+                st.dataframe(
+                    build_blind_split_table(split),
+                    hide_index=True,
+                    width="stretch",
+                )
+
+            if rotor_choice == ROTOR_DOUBLE_LABEL:
+                if curves is None or not curves.has_torque_curve or catalog_res is None:
+                    st.info(
+                        "Selecione o preset **WEG W22 7.5 kW — Cód. 11407291 (Catálogo)** "
+                        "para executar o ajuste exploratório 7c e visualizar o overlay cego."
+                    )
+                else:
+                    try:
+                        p_rot_w = float(loss.iron + loss.friction_windage)
+                        targets = DoubleCageTrainingTargets(
+                            v_line_v=float(v_line),
+                            freq_hz=float(frequency),
+                            poles=int(poles),
+                            rated_power_w=float(cat_rated_kw) * 1e3,
+                            rated_speed_rpm=float(cat_rated_rpm),
+                            rated_current_a=float(cat_in),
+                            power_factor_rated=float(cat_pf_100),
+                            efficiency_rated=float(cat_eff_100) / 100.0,
+                            i0_a=float(cat_i0),
+                            ip_in=float(cat_ip_in),
+                            cp_cn=float(cat_cp_cn),
+                            cmax_cn=float(cat_cmax_cn),
+                            p_rot_w=p_rot_w,
+                        )
+                        fit = estimate_double_cage_7c(
+                            targets,
+                            BlindSplit(test_curves=curves),
+                            DoubleCageFitConfig(),
+                        )
+                        st.dataframe(
+                            build_envelope_rows(fit),
+                            hide_index=True,
+                            width="stretch",
+                        )
+                        slips = np.linspace(0.005, 1.0, 200)
+                        speed_ratio = 1.0 - slips
+                        _, t_v2_nm, _, _ = _eval_nodal(
+                            fit.r1_ohm,
+                            fit.x1_ohm,
+                            fit.xm_ohm,
+                            fit.rotor,
+                            targets.v_phase_v,
+                            targets.omega_s,
+                            slips,
+                            fit.p_rot_w,
+                        )
+                        v2_pu = t_v2_nm / targets.rated_torque_nm
+                        fig_overlay = plotly_double_cage_blind_overlay(
+                            speed_ratio=speed_ratio,
+                            v1_torque_pu=None,
+                            v2_torque_pu=v2_pu,
+                            curves=curves,
+                        )
+                        st.plotly_chart(fig_overlay, width="stretch")
+                    except ValueError as err:
+                        st.error(f"Ajuste dupla gaiola indisponível: {err}")
+
+    _render_v2_validation_panel()
 
 with tab_report:
     if load is None:

@@ -1,0 +1,51 @@
+{
+  "module": "M15",
+  "base_commit": "7029729",
+  "files": [
+    {
+      "path": ".streamlit/config.toml",
+      "size_bytes": 191,
+      "sha256": "b80a2af3d15dc1e7d43121a014dcce5e6b76d675210889659d28273dd8ec6a0e"
+    },
+    {
+      "path": "app/charts_v2.py",
+      "size_bytes": 3584,
+      "sha256": "baad8be8e743cb9f0abe8365e970a044db3ddbfd5bb781e3845d73cffb982b1e"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M15.md",
+      "size_bytes": 3007,
+      "sha256": "259054212c0c95cf387e145fd525724bf353cf716a5e954fc2b97b7ef0430b44"
+    },
+    {
+      "path": "docs/STATUS.md",
+      "size_bytes": 1091,
+      "sha256": "4b7e747f87647bd0541c66d97fad5530c9afa5f75f3365fbea7dd2d2c46a5b06"
+    },
+    {
+      "path": "docs/decisoes/014_gemini_ui_v2_streamlit_m15.md",
+      "size_bytes": 1570,
+      "sha256": "da3707d3b24bdd7bc5541518b292f488feaba20c837358b219b5fefb43bf0ca6"
+    },
+    {
+      "path": "docs/previsoes.md",
+      "size_bytes": 635,
+      "sha256": "00fa0397c1e5ed2036098c1d49a1f056e464da6f826741dbad461b30906532df"
+    },
+    {
+      "path": "docs/relatorio_m15_revisao_claude.md",
+      "size_bytes": 931,
+      "sha256": "b541c43fb84af6f94f6a7926740d797feb8b2f0c370b8c884caf0e0e56ec84ae"
+    },
+    {
+      "path": "src/motorlab/ui/v2_panel.py",
+      "size_bytes": 8638,
+      "sha256": "72f85832a435c511787549f767b2fec22e881ac5f2e1ee7b1b9be8450f1aa2ec"
+    },
+    {
+      "path": "tests/test_ui_v2.py",
+      "size_bytes": 2724,
+      "sha256": "b21aa03f6e496de25a6ebee382d11ce24b4a20d872910bbed3882275bce78fad"
+    }
+  ]
+}
