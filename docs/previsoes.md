@@ -1,20 +1,22 @@
 # Previsões e Critérios de Aceitação — MotorLab v2
 
-Ambiente local auditado (`.venv`, commit `ddc8217`): **Python 3.13.0 | NumPy 2.5.5 | SciPy 1.18.1 | Matplotlib 3.11.2 | Plotly 7.2.0 | Streamlit 1.68.0 | pytest 9.2.0 | Ruff 0.17.7**.
+Ambiente local auditado (`.venv`, commit `98691bd`): **Python 3.13.0 | NumPy 2.5.5 | SciPy 1.18.1 | Matplotlib 3.11.2 | Plotly 7.2.0 | Streamlit 1.68.0 | pytest 9.2.0 | Ruff 0.17.7**.
 
-## Status do Módulo 12 (Curvas de Catálogo e Split Cego)
+## Status do Módulo 13 (Estimador 7c — Dupla Gaiola)
 
 | Critério | Meta | Resultado | Situação |
 |---|---|---|---|
-| Armazenamento em `src/` | `@dataclass(frozen=True)` em `validation/catalog_curves.py` | Implementado | Atendido (sandbox) |
-| Registro de referência | Exatamente `11407291`, `11407736`, `MD-1` | 3 motores | Atendido (sandbox) |
-| Sinalização de subdeterminação | `11407736` e `MD-1` marcados como `True` | `True` / `11407291` `False` | Atendido (sandbox) |
-| Prevenção de *data leakage* | Bloquear qualquer chave de `FORBIDDEN_TEST_KEYS` | `ValueError` em 100% dos casos | Atendido (sandbox) |
-| Limiares v2.0 formalizados | Aprovados por Italo (ADR 011) | `DEFAULT_ACCEPTANCE_V2` | Atendido (sandbox) |
-| `ruff` e `pytest` completos | Sem regressão sobre `225` testes | Pendente de execução local | Aguardando deploy |
+| Perda robusta | `least_squares(method="trf", loss="soft_l1", f_scale=1.0)` | Implementado | Atendido (sandbox) |
+| Prior suave $X_1/X_{\text{eff}}(0)$ | $\lambda = 0{,}05$ em torno de $1{,}0$ | Implementado e testado (toggle on/off) | Atendido (sandbox) |
+| Quebra de simetria + piso $X_o$ | Folgas positivas; $X_o \ge 0{,}01\,\Omega$ | Garantido por construção | Atendido (sandbox) |
+| Bandas de incerteza | *Multi-start* determinístico + sensibilidade $\pm 1\%$ | Envelope contém ótimo em todos os 7 params | Atendido (sandbox) |
+| Anti-vazamento | `BlindSplit.assert_no_leakage` obrigatório | Implementado | Atendido (sandbox) |
+| Round-trip sintético | Resíduos escalares $< 5\%$ | `cost = 0,000e+00` (`6/6` convergidos) | Atendido (sandbox) |
+| `ruff` e `pytest` completos | Sem regressão sobre `248` testes | Pendente de execução local | Aguardando deploy |
 
-## Critérios de Entrada para o Módulo 13 (Estimador 7c)
+## Critérios de Entrada para o Módulo 14 (`scripts/validacao.py` → `docs/relatorio_validacao.md`)
 
-1. **Restrição estrita de dados:** consumir exclusivamente chaves de `DEFAULT_TRAIN_KEYS` e validar com `BlindSplit.assert_no_leakage(...)` antes de otimizar.
-2. **Parâmetros e função objetivo (requer ADR 012):** definir em nota de decisão peso/forma funcional do *prior* suave em $X_1/X'_2$, pesos dos resíduos, parâmetro de escala da perda robusta *soft-L1*, piso $X_{o,\min} > 0$ nas *bounds* do otimizador e método de bandas de incerteza (*multi-start* + sensibilidade ±1% vs. Jacobiano/Monte Carlo).
-3. **Meta para o M14:** comparar v1 × v2 usando exatamente `DEFAULT_ACCEPTANCE_V2` ($\le 10\%$ em $I_p/I_n$ e $C_p/C_n$, $\le 5\%$ em $C_{\text{máx}}/C_n$, $\le 5$ p.p. em $s_{\text{máx}}$, $\le 0{,}20$ pu nos pontos de curva e $C_{\text{mín}}$, $\le 1$ p.p. de degradação relativa à v1 nos nominais/$I_0$/$\cos\varphi$/$\eta$).
+1. Rodar estimador **v1** e **v2 (7c)** lado a lado sobre o motor oficial **`WEG 11407291`** usando **exclusivamente** treino permitido pelo `BlindSplit`.
+2. Avaliar **contra o teste cego** (`torque_points`, `current_points`, `c_min_pu`, `peak_slip_range`) aplicando estritamente `DEFAULT_ACCEPTANCE_V2` (ADR 011).
+3. Reportar explicitamente **aprovado** ou **insuficiente** por critério, sem flexibilizar metas.
+4. Registrar explicitamente `WEG 11407736` como **subdeterminado** para dupla gaiola.
