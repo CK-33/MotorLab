@@ -1,22 +1,23 @@
 # Previsões e Critérios de Aceitação — MotorLab v2
 
-Ambiente local auditado (`.venv`, commit `98691bd`): **Python 3.13.0 | NumPy 2.5.5 | SciPy 1.18.1 | Matplotlib 3.11.2 | Plotly 7.2.0 | Streamlit 1.68.0 | pytest 9.2.0 | Ruff 0.17.7**.
+Ambiente local auditado (`.venv`, commit `c6def02`): **Python 3.13.0 | NumPy 2.5.5 | SciPy 1.18.1 | Matplotlib 3.11.2 | Plotly 7.2.0 | Streamlit 1.68.0 | pytest 9.2.0 | Ruff 0.17.7**.
 
-## Status do Módulo 13 (Estimador 7c — Dupla Gaiola)
+## Status do Módulo 14 (Validação Cega v1 × v2)
 
-| Critério | Meta | Resultado | Situação |
+| Critério (`WEG 11407291`) | Resultado v2 (7c cego, sandbox) | Limiar v2.0 | Status |
 |---|---|---|---|
-| Perda robusta | `least_squares(method="trf", loss="soft_l1", f_scale=1.0)` | Implementado | Atendido (sandbox) |
-| Prior suave $X_1/X_{\text{eff}}(0)$ | $\lambda = 0{,}05$ em torno de $1{,}0$ | Implementado e testado (toggle on/off) | Atendido (sandbox) |
-| Quebra de simetria + piso $X_o$ | Folgas positivas; $X_o \ge 0{,}01\,\Omega$ | Garantido por construção | Atendido (sandbox) |
-| Bandas de incerteza | *Multi-start* determinístico + sensibilidade $\pm 1\%$ | Envelope contém ótimo em todos os 7 params | Atendido (sandbox) |
-| Anti-vazamento | `BlindSplit.assert_no_leakage` obrigatório | Implementado | Atendido (sandbox) |
-| Round-trip sintético | Resíduos escalares $< 5\%$ | `cost = 0,000e+00` (`6/6` convergidos) | Atendido (sandbox) |
-| `ruff` e `pytest` completos | Sem regressão sobre `248` testes | Pendente de execução local | Aguardando deploy |
+| $I_p / I_n$ | −6,6% (v1: −28%) | $\le 10\%$ | **APROVADO** |
+| $C_p / C_n$ | +0,6% (v1: −67%) | $\le 10\%$ | **APROVADO** |
+| $C_{\max} / C_n$ | +3,4% | $\le 5\%$ | **APROVADO** |
+| Posição do pico ($s_{\max}$) | 0,170 (erro 8,0 p.p.; v1: ~0,095) | $\le 5$ p.p. | **INSUFICIENTE** |
+| Conjugado mínimo ($C_{\min}/C_n$) | 2,61 (erro +0,56 pu vs. 2,05) | $\le 0{,}20$ pu | **INSUFICIENTE** |
+| Pontos de curva (torque) | erro máx +1,04 pu ($n/n_s=0{,}41$) | $\le 0{,}20$ pu | **INSUFICIENTE** |
+| `WEG 11407736` (5,5 kW) | Sem curva completa | Flag explícita | **SUBDETERMINADO** |
 
-## Critérios de Entrada para o Módulo 14 (`scripts/validacao.py` → `docs/relatorio_validacao.md`)
+*(Os erros exatos de degradação nominal vs. v1 serão gravados localmente em `docs/relatorio_validacao.md` ao rodar `python scripts/validacao.py`.)*
 
-1. Rodar estimador **v1** e **v2 (7c)** lado a lado sobre o motor oficial **`WEG 11407291`** usando **exclusivamente** treino permitido pelo `BlindSplit`.
-2. Avaliar **contra o teste cego** (`torque_points`, `current_points`, `c_min_pu`, `peak_slip_range`) aplicando estritamente `DEFAULT_ACCEPTANCE_V2` (ADR 011).
-3. Reportar explicitamente **aprovado** ou **insuficiente** por critério, sem flexibilizar metas.
-4. Registrar explicitamente `WEG 11407736` como **subdeterminado** para dupla gaiola.
+## Critérios de Entrada para o Módulo 15 (Integração UI Streamlit)
+
+1. Preservar `core ← machines ← app` e integridade de `tests/test_explicacoes.py` (referências válidas + LaTeX 100% ASCII e balanceado).
+2. Exibir na UI seletor de rotor (`SingleCage` × `DoubleCage`), bandas de incerteza, pontos de catálogo com barras de erro, separação visual treino/teste e aviso automático de **subdeterminação** para motores como `WEG 11407736`.
+3. Declarar honestamente em `ui/explicacoes.py` os limites encontrados no M14 (partida aprovada vs. vale intermediário insuficiente apenas com escalares).
