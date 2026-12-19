@@ -13,7 +13,7 @@ from .circuit import (
     solve_sweep,
     verify_power_balance,
 )
-from .rotor import RotorModel, SingleCage
+from .rotor import DoubleCage, RotorModel, SingleCage
 from .thevenin import TheveninEquivalent, compute_thevenin
 from .torque_speed import (
     TorqueExtremum,
@@ -26,6 +26,7 @@ from .torque_speed import (
 )
 
 __all__ = [
+    "DoubleCage",
     "InductionCircuitParams",
     "OperatingPoint",
     "RotorModel",

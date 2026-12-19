@@ -158,3 +158,171 @@ class SingleCage:
         with np.errstate(divide="ignore", invalid="ignore"):
             r_part = self.r2_ohm / s_arr
         return np.asarray(r_part + 1j * self.x2_ohm, dtype=np.complex128)
+
+
+def _coerce_slip(s: ArrayLike) -> tuple[bool, NDArray[np.float64]]:
+    """Normaliza o escorregamento para float64 preservando informação escalar."""
+    is_scalar = np.ndim(s) == 0
+    arr = np.asarray(s, dtype=np.float64)
+    # Normaliza -0.0 para +0.0 para evitar zeros negativos em complex128.
+    arr = np.where(arr == 0.0, 0.0, arr)
+    return is_scalar, arr
+
+
+@dataclass(frozen=True)
+class DoubleCage:
+    """Rotor de dupla gaiola equivalente (ramos externo e interno em paralelo).
+
+    Formulação por fase (todos os parâmetros referidos ao estator):
+        Y_o(s) = s / (R_o + j * s * X_o)   (gaiola externa: alta R, baixa X)
+        Y_i(s) = s / (R_i + j * s * X_i)   (gaiola interna: baixa R, alta X)
+        Y_r(s) = Y_o(s) + Y_i(s)
+
+    Quebra estrita de simetria de permutação (ADR 010):
+        R_o > R_i > 0   e   X_i > X_o >= 0
+
+    Essa ordenação garante separação das constantes de tempo:
+        tau_i = X_i / R_i > X_o / R_o = tau_o
+
+    Elimina singularidade em s = 0 e permite calcular exatamente as perdas
+    no cobre por gaiola: P_rcl = m * (|I_o|^2 * R_o + |I_i|^2 * R_i) = s * P_ag.
+    """
+
+    r_o_ohm: float
+    x_o_ohm: float
+    r_i_ohm: float
+    x_i_ohm: float
+
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("r_o_ohm", self.r_o_ohm),
+            ("x_o_ohm", self.x_o_ohm),
+            ("r_i_ohm", self.r_i_ohm),
+            ("x_i_ohm", self.x_i_ohm),
+        ):
+            if not np.isfinite(value):
+                raise ValueError(f"{name} deve ser finito; recebido {value!r}.")
+
+        if self.r_i_ohm <= 0.0:
+            raise ValueError(f"r_i_ohm deve ser estritamente positivo; recebido {self.r_i_ohm!r}.")
+        if self.r_o_ohm <= self.r_i_ohm:
+            raise ValueError(
+                "Quebra de simetria violada: exige-se r_o_ohm > r_i_ohm > 0 "
+                f"(recebido r_o_ohm={self.r_o_ohm!r}, r_i_ohm={self.r_i_ohm!r})."
+            )
+        if self.x_o_ohm < 0.0:
+            raise ValueError(f"x_o_ohm deve ser não negativo; recebido {self.x_o_ohm!r}.")
+        if self.x_i_ohm <= self.x_o_ohm:
+            raise ValueError(
+                "Quebra de simetria violada: exige-se x_i_ohm > x_o_ohm >= 0 "
+                f"(recebido x_i_ohm={self.x_i_ohm!r}, x_o_ohm={self.x_o_ohm!r})."
+            )
+
+    def branch_admittances(
+        self, s: ArrayLike
+    ) -> tuple[complex, complex] | tuple[NDArray[np.complex128], NDArray[np.complex128]]:
+        """Retorna as admitâncias individuais (Y_o(s), Y_i(s)) em siemens."""
+        is_scalar, s_arr = _coerce_slip(s)
+        y_o = np.asarray(s_arr / (self.r_o_ohm + 1j * s_arr * self.x_o_ohm), dtype=np.complex128)
+        y_i = np.asarray(s_arr / (self.r_i_ohm + 1j * s_arr * self.x_i_ohm), dtype=np.complex128)
+        if is_scalar:
+            return complex(y_o.item()), complex(y_i.item())
+        return y_o, y_i
+
+    def admittance(self, s: ArrayLike) -> complex | NDArray[np.complex128]:
+        """Calcula a admitância total Y_r(s) = Y_o(s) + Y_i(s) em siemens."""
+        is_scalar, _ = _coerce_slip(s)
+        y_o, y_i = self.branch_admittances(s)
+        y_r = np.asarray(y_o + y_i, dtype=np.complex128)
+        if is_scalar:
+            return complex(y_r.item())
+        return y_r
+
+    def admittance_derivative(self, s: ArrayLike) -> complex | NDArray[np.complex128]:
+        """Calcula a derivada analítica dY_r/ds = dY_o/ds + dY_i/ds."""
+        is_scalar, s_arr = _coerce_slip(s)
+        denom_o = self.r_o_ohm + 1j * s_arr * self.x_o_ohm
+        denom_i = self.r_i_ohm + 1j * s_arr * self.x_i_ohm
+        dy_ds = np.asarray(
+            self.r_o_ohm / (denom_o * denom_o) + self.r_i_ohm / (denom_i * denom_i),
+            dtype=np.complex128,
+        )
+        if is_scalar:
+            return complex(dy_ds.item())
+        return dy_ds
+
+    def effective_parameters(
+        self, s: ArrayLike
+    ) -> tuple[float, float] | tuple[NDArray[np.float64], NDArray[np.float64]]:
+        """Calcula (R_eff(s), X_eff(s)) tais que s / Y_r(s) = R_eff(s) + j * s * X_eff(s).
+
+        A formulação algébrica fechada evita divisão por s e é exata em s = 0:
+            R_eff(0) = (R_o * R_i) / (R_o + R_i)
+            X_eff(0) = (R_i^2 * X_o + R_o^2 * X_i) / (R_o + R_i)^2
+        """
+        is_scalar, s_arr = _coerce_slip(s)
+        s2 = s_arr * s_arr
+        r_sum = self.r_o_ohm + self.r_i_ohm
+        x_sum = self.x_o_ohm + self.x_i_ohm
+        denom = r_sum * r_sum + s2 * (x_sum * x_sum)
+
+        r_eff = (
+            self.r_o_ohm * self.r_i_ohm * r_sum
+            + s2 * (self.r_o_ohm * self.x_i_ohm**2 + self.r_i_ohm * self.x_o_ohm**2)
+        ) / denom
+        x_eff = (
+            self.x_o_ohm * self.r_i_ohm**2
+            + self.x_i_ohm * self.r_o_ohm**2
+            + s2 * self.x_o_ohm * self.x_i_ohm * x_sum
+        ) / denom
+
+        if is_scalar:
+            return float(np.asarray(r_eff).item()), float(np.asarray(x_eff).item())
+        return np.asarray(r_eff, dtype=np.float64), np.asarray(x_eff, dtype=np.float64)
+
+    def impedance(self, s: ArrayLike) -> complex | NDArray[np.complex128]:
+        """Retorna a impedância equivalente referida Z_r(s) = 1 / Y_r(s).
+
+        Lança ValueError para escorregamento escalar nulo (s = 0).
+        """
+        is_scalar, s_arr = _coerce_slip(s)
+        if is_scalar:
+            s_val = float(s_arr.item())
+            if s_val == 0.0:
+                raise ValueError("Impedância do rotor indefinida em s = 0; use admittance(0.0).")
+            y_val = complex(self.admittance(s_val))
+            return complex(1.0 / y_val)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            y_r = np.asarray(self.admittance(s_arr), dtype=np.complex128)
+            z_r = np.asarray(1.0 / y_r, dtype=np.complex128)
+        return z_r
+
+    def branch_currents(
+        self, v_gap: ArrayLike, s: ArrayLike
+    ) -> tuple[complex, complex] | tuple[NDArray[np.complex128], NDArray[np.complex128]]:
+        """Calcula as correntes fasoriais por fase (I_o, I_i) a partir de V_gap."""
+        is_scalar = np.ndim(v_gap) == 0 and np.ndim(s) == 0
+        v_arr = np.asarray(v_gap, dtype=np.complex128)
+        y_o, y_i = self.branch_admittances(s)
+        i_o = np.asarray(v_arr * y_o, dtype=np.complex128)
+        i_i = np.asarray(v_arr * y_i, dtype=np.complex128)
+        if is_scalar:
+            return complex(i_o.item()), complex(i_i.item())
+        return i_o, i_i
+
+    def branch_copper_losses(
+        self, v_gap: ArrayLike, s: ArrayLike, phases: int = 3
+    ) -> tuple[float, float] | tuple[NDArray[np.float64], NDArray[np.float64]]:
+        """Calcula as perdas no cobre por gaiola (P_rcl_o, P_rcl_i) em watts.
+
+        Identidade exata: P_rcl_o + P_rcl_i = s * P_ag.
+        """
+        if phases <= 0:
+            raise ValueError(f"phases deve ser positivo; recebido {phases!r}.")
+        is_scalar = np.ndim(v_gap) == 0 and np.ndim(s) == 0
+        i_o, i_i = self.branch_currents(v_gap, s)
+        p_o = np.asarray(phases * (np.abs(i_o) ** 2) * self.r_o_ohm, dtype=np.float64)
+        p_i = np.asarray(phases * (np.abs(i_i) ** 2) * self.r_i_ohm, dtype=np.float64)
+        if is_scalar:
+            return float(p_o.item()), float(p_i.item())
+        return p_o, p_i
