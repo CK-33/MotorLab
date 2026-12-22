@@ -236,43 +236,86 @@ def build_envelope_rows(fit: DoubleCageFitResult) -> list[dict[str, str]]:
 
 
 def v2_status_css() -> str:
-    """Retorna CSS compacto para cartoes de veredito e badges do Streamlit."""
+    """Retorna CSS dark minimalista (estilo Taipy) para cards, badges e controles."""
     return """
 <style>
+/* Fundo principal e cartoes de metrica estilo hairline dark */
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(circle at 82% 8%, rgba(255, 92, 53, 0.08), transparent 36%),
+              #0F1117;
+}
+[data-testid="stSidebar"] {
+  background-color: #13161E;
+  border-right: 1px solid #232836;
+}
+[data-testid="stMetric"] {
+  background: #161922;
+  border: 1px solid #262C3A;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+}
+[data-testid="stMetricLabel"] {
+  color: #94A3B8 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.02em;
+}
+[data-testid="stMetricValue"] {
+  color: #F1F5F9 !important;
+  font-weight: 600 !important;
+}
+
+/* Abas mais limpas com indicador coral */
+button[data-baseweb="tab"] {
+  color: #94A3B8;
+  font-weight: 500;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+  color: #F8FAFC !important;
+  border-bottom-color: #FF5C35 !important;
+}
+
+/* Cartoes e badges de validacao cega (preserva tokens hex testados em test_ui_v2) */
 .ml-v2-card {
-  background: #F4F7FB;
-  border: 1px solid #CBD5E1;
-  border-left: 4px solid #1E3A5F;
-  border-radius: 6px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.65rem;
+  background: #161922;
+  border: 1px solid #262C3A;
+  border-left: 3px solid #FF5C35;
+  border-radius: 10px;
+  padding: 0.85rem 1.05rem;
+  margin-bottom: 0.7rem;
+  color: #E6EAF2;
 }
 .ml-v2-badge-ok {
   display: inline-block;
-  background: #CCFBF1;
-  color: #0F766E;
+  background: rgba(15, 118, 110, 0.24);
+  border: 1px solid #0F766E;
+  color: #5EEAD4;
   font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  padding: 0.14rem 0.5rem;
   border-radius: 999px;
+  letter-spacing: 0.03em;
 }
 .ml-v2-badge-ng {
   display: inline-block;
-  background: #FEF3C7;
-  color: #B45309;
+  background: rgba(180, 83, 9, 0.24);
+  border: 1px solid #B45309;
+  color: #FCD34D;
   font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  padding: 0.14rem 0.5rem;
   border-radius: 999px;
+  letter-spacing: 0.03em;
 }
 .ml-v2-badge-sub {
   display: inline-block;
-  background: #E2E8F0;
-  color: #334155;
+  background: #1F2533;
+  border: 1px solid #334155;
+  color: #CBD5E1;
   font-weight: 700;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  padding: 0.14rem 0.5rem;
   border-radius: 999px;
+  letter-spacing: 0.03em;
 }
 </style>
 """.strip()

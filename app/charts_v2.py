@@ -1,4 +1,4 @@
-"""Graficos Plotly da v2.0 para sobrepor v1, v2 (7c) e pontos cegos de catalogo."""
+"""Graficos Plotly dark da v2.0 (estilo Taipy) para v1, v2 (7c) e pontos cegos."""
 
 from __future__ import annotations
 
@@ -8,10 +8,13 @@ from numpy.typing import NDArray
 
 from motorlab.validation.catalog_curves import CatalogCurves
 
-PRIMARY_COLOR = "#1E3A5F"
-V1_COLOR = "#64748B"
-V2_COLOR = "#0F766E"
-CAT_COLOR = "#B45309"
+PRIMARY_COLOR = "#E6EAF2"
+V1_COLOR = "#8B95A7"
+V2_COLOR = "#FF5C35"
+CAT_COLOR = "#2DD4BF"
+GRID_COLOR = "#262C3A"
+CARD_BG = "rgba(22, 25, 34, 0.72)"
+PAPER_BG = "rgba(0, 0, 0, 0)"
 
 
 def plotly_double_cage_blind_overlay(
@@ -21,7 +24,7 @@ def plotly_double_cage_blind_overlay(
     curves: CatalogCurves | None = None,
     title: str = "Comparacao cega: conjugado vs rotacao (pu)",
 ) -> go.Figure:
-    """Constroi figura Plotly com curvas v1, v2 (7c) e pontos de catalogo com erro."""
+    """Constroi figura Plotly dark com curvas v1, v2 (7c) e pontos de catalogo."""
     fig = go.Figure()
 
     if v1_torque_pu is not None:
@@ -48,7 +51,8 @@ def plotly_double_cage_blind_overlay(
     )
 
     if curves is not None and curves.has_torque_curve:
-        n_pts, c_pts = curves.torque_arrays()
+        s_pts, c_pts = curves.torque_arrays()
+        n_pts = 1.0 - s_pts
         err_y = curves.uncertainty.torque_pu if curves.uncertainty else 0.0
         err_x = (
             (curves.uncertainty.speed_pct / 100.0) * np.maximum(n_pts, 0.05)
@@ -79,6 +83,7 @@ def plotly_double_cage_blind_overlay(
             line_color=CAT_COLOR,
             annotation_text=f"Cmin catalogo ({curves.c_min_pu:.2f} pu)",
             annotation_position="bottom right",
+            annotation_font_color=CAT_COLOR,
         )
 
     if curves is not None and curves.peak_speed_ratio_range is not None:
@@ -86,20 +91,58 @@ def plotly_double_cage_blind_overlay(
         fig.add_vrect(
             x0=lo,
             x1=hi,
-            fillcolor="#CBD5E1",
-            opacity=0.22,
+            fillcolor="#94A3B8",
+            opacity=0.14,
             line_width=0,
             annotation_text="Faixa pico",
             annotation_position="top left",
+            annotation_font_color="#CBD5E1",
         )
 
     fig.update_layout(
         title={"text": title, "font": {"color": PRIMARY_COLOR, "size": 15}},
         xaxis_title="Rotacao relativa (n / n_s)",
         yaxis_title="Conjugado relativo (C / C_n, pu)",
-        template="plotly_white",
+        template="plotly_dark",
+        paper_bgcolor=PAPER_BG,
+        plot_bgcolor=CARD_BG,
+        font={"color": "#CBD5E1"},
         hovermode="x unified",
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0},
-        margin={"l": 50, "r": 20, "t": 70, "b": 48},
+        margin={"l": 50, "r": 20, "t": 72, "b": 48},
+        xaxis={"gridcolor": GRID_COLOR, "zerolinecolor": GRID_COLOR},
+        yaxis={"gridcolor": GRID_COLOR, "zerolinecolor": GRID_COLOR},
+    )
+    return fig
+
+
+def plotly_kpi_gauge(
+    title: str,
+    value: float,
+    min_val: float = 0.0,
+    max_val: float = 100.0,
+    suffix: str = "",
+    accent: str = V2_COLOR,
+) -> go.Figure:
+    """Gauge circular minimalista dark (estilo card Taipy) para KPIs."""
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=value,
+            number={"suffix": suffix, "font": {"color": "#F8FAFC", "size": 26}},
+            title={"text": title, "font": {"color": "#94A3B8", "size": 12}},
+            gauge={
+                "axis": {"range": [min_val, max_val], "tickcolor": "#475569"},
+                "bar": {"color": accent, "thickness": 0.28},
+                "bgcolor": "#1F2533",
+                "borderwidth": 0,
+            },
+        )
+    )
+    fig.update_layout(
+        paper_bgcolor=PAPER_BG,
+        plot_bgcolor=PAPER_BG,
+        margin={"l": 18, "r": 18, "t": 40, "b": 16},
+        height=185,
     )
     return fig
