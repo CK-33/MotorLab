@@ -1,0 +1,47 @@
+{
+  "module": "M27",
+  "version": "3.2.0",
+  "description": "FastAPI thin REST backend for MotorLab v3.2",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M27_MotorLab_v3.pdf",
+      "size_bytes": 187268,
+      "sha256": "c1b49f1c3437acba3a149df228d9c04657f4cfe792ec50e9a7977804d64809fd"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M27.md",
+      "size_bytes": 2382,
+      "sha256": "90b4d8057285dfabc5e1eabda2227d1effcd4864fcea6c55d6c0a61828a869bc"
+    },
+    {
+      "path": "docs/decisoes/027_gemini_api_fastapi_m27.md",
+      "size_bytes": 1637,
+      "sha256": "1e0e9616b285cf2936c4b96b041d78be6906aa89cd76904cd2527fa234003574"
+    },
+    {
+      "path": "src/motorlab/api/__init__.py",
+      "size_bytes": 139,
+      "sha256": "091a0c46ec30eb9a9533c7f0f049a311f62dd455d13eb78bee7fc10bfbc7e4d8"
+    },
+    {
+      "path": "src/motorlab/api/app.py",
+      "size_bytes": 3973,
+      "sha256": "8643484c5c39199173e324ec8e1370f89b00fb4d4339d36b228892818865fe00"
+    },
+    {
+      "path": "src/motorlab/api/schemas.py",
+      "size_bytes": 6924,
+      "sha256": "59b415b865a1b3a328d6a384493e51b85b21baf67f21ee67eae6a3f072bcb0d5"
+    },
+    {
+      "path": "src/motorlab/api/service.py",
+      "size_bytes": 20230,
+      "sha256": "7eaf409892853d4accdd14098793696ff4dcc8035621b3f4de235f3f45598952"
+    },
+    {
+      "path": "tests/test_api.py",
+      "size_bytes": 2958,
+      "sha256": "3eaa6defa609723f18a3fe9dcfc6617158591625166be2b73cd75740dccd2ebb"
+    }
+  ]
+}
