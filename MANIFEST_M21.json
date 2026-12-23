@@ -1,0 +1,31 @@
+{
+  "module": "M21",
+  "base_commit": "75dec3c",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M21_MotorLab_v3.pdf",
+      "size_bytes": 460674,
+      "sha256": "253915a94e31e69b117fc94d22504c6e8cfeb954793d0efcf442e9fe9a5de653"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M21.md",
+      "size_bytes": 1577,
+      "sha256": "505adbdbc43e77eb60de449397f576892431274e011b12bc5fd6b7768c684ba1"
+    },
+    {
+      "path": "docs/decisoes/021_gemini_envelope_termico_m21.md",
+      "size_bytes": 1199,
+      "sha256": "d1c203fb54a17a3a7066908c784bb1ba713ee9bf1fe07c7f73e4deea547b2640"
+    },
+    {
+      "path": "src/motorlab/dynamics/thermal_envelope.py",
+      "size_bytes": 9004,
+      "sha256": "456d5deeadff0e75021751c4d4fe096a831228d52f6562c282446448f2dd60b9"
+    },
+    {
+      "path": "tests/test_thermal_envelope.py",
+      "size_bytes": 3861,
+      "sha256": "369d00bfbddf8b66188e03ad3044928c25c97110108127bb204567ef413328c9"
+    }
+  ]
+}
