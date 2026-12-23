@@ -1,0 +1,36 @@
+{
+  "module": "M19",
+  "base_commit": "0d21db4",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M19_MotorLab_v3.pdf",
+      "size_bytes": 537365,
+      "sha256": "7a1a9e877eaf0ddb8f7a3921de34e3b73b8a44251005f3f5692ec2a98b49f0dc"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M19.md",
+      "size_bytes": 1628,
+      "sha256": "e93e1e13debee2f9d00780fb6668a082da14af102cddb83ba1b90cc561bf38f8"
+    },
+    {
+      "path": "docs/decisoes/019_gemini_dinamica_eletromecanica_m19.md",
+      "size_bytes": 1513,
+      "sha256": "e1dce06fcbb3848c7b9b6142ff8c1590affb4713ea345e28cafe4c01d346fead"
+    },
+    {
+      "path": "src/motorlab/dynamics/__init__.py",
+      "size_bytes": 445,
+      "sha256": "07bbd7bf1954635aedddabb5a05839e3c935eb029b57233fcaf00ad976ead80b"
+    },
+    {
+      "path": "src/motorlab/dynamics/electromechanical.py",
+      "size_bytes": 10612,
+      "sha256": "6d917761dc4a96f1c4c4ef09c431eaa8edc6ec5c1e34fad157bcdb7d10ce75f2"
+    },
+    {
+      "path": "tests/test_electromechanical.py",
+      "size_bytes": 2383,
+      "sha256": "56f8e9d2a128efa75cb9640572e6e0c1ff42960244bf105c381354a5f01eb20d"
+    }
+  ]
+}
