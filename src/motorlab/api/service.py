@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from motorlab.api.schemas import (
+    BenchTestsRequest,
     CatalogEstimateRequest,
+    CustomPresetIn,
     DQTransientRequest,
     EngCalcContractRequest,
     FeederIn,
     LoadIn,
+    LossAssumptionsIn,
+    OperatingPointRequest,
+    ReportMarkdownRequest,
     SaturationRequest,
     SimulateMotorRequest,
     StartingCompareRequest,
@@ -22,18 +29,21 @@ from motorlab.api.schemas import (
     ThermalResistanceRequest,
     VFDriveRequest,
 )
+from motorlab.core.loads import (
+    ConstantPower,
+    ConstantTorque,
+    QuadraticTorque,
+    StaticHeadPump,
+)
+from motorlab.core.operating import analyze_load
+from motorlab.core.provenance import ProcedureRecord
 from motorlab.core.units import rpm_to_rad_s
 from motorlab.dynamics.dq_transient import (
     DQMotorParams,
     simulate_dq_start,
     simulate_star_delta_transient,
 )
-from motorlab.dynamics.electromechanical import (
-    FeederImpedance,
-    MotorDynamicSpec,
-    constant_load,
-    quadratic_load,
-)
+from motorlab.dynamics.electromechanical import FeederImpedance, MotorDynamicSpec
 from motorlab.dynamics.starting_methods import (
     AutotransformerConfig,
     DOLConfig,
@@ -50,6 +60,18 @@ from motorlab.dynamics.thermal_envelope import (
 )
 from motorlab.integration.engcalc_contract import build_engcalc_handoff_dto
 from motorlab.machines.induction.circuit import solve_point
+from motorlab.machines.induction.estimation.from_tests import (
+    LockedRotorData,
+    NoLoadData,
+    estimate_from_tests,
+    stator_resistance_from_dc,
+)
+from motorlab.machines.induction.losses import (
+    LossAssumptions,
+    balance_at_output,
+    balance_at_speed,
+)
+from motorlab.machines.induction.operating_point import operate_at_speed
 from motorlab.machines.induction.params import CircuitParameters, InductionMotor, Supply
 from motorlab.machines.induction.rotor import SingleCage
 from motorlab.machines.induction.saturation import (
@@ -61,13 +83,17 @@ from motorlab.machines.induction.thermal_resistance import (
     adjust_stator_rotor_resistances,
     compare_cold_vs_hot_start,
 )
+from motorlab.machines.induction.thevenin import max_torque, thevenin_torque
+from motorlab.machines.induction.torque_speed import sync_omega, torque_of_speed
 from motorlab.machines.induction.vf_drive import (
     VFDriveConfig,
     VFMotorParams,
     sweep_vf_envelope,
 )
+from motorlab.report.report import UNKNOWN, Limits, build_report
 from motorlab.ui.model import (
     MD1_DEFAULTS,
+    build_start_method,
     comparison_table,
     estimate_catalog_for_ui,
     thevenin_summary,
@@ -112,13 +138,40 @@ def _build_feeder(data: FeederIn) -> FeederImpedance:
     )
 
 
-def _build_load_fn(data: LoadIn):
+def _build_load_obj(data: LoadIn):
+    if data.kind == "none":
+        return None
     if data.kind == "constant":
-        return constant_load(data.torque_nm)
-    return quadratic_load(
-        data.torque_nm,
-        rpm_to_rad_s(data.speed_rpm),
-        base_fraction=data.base_fraction,
+        return ConstantTorque(data.torque_nm)
+    if data.kind == "quadratic":
+        return QuadraticTorque(data.torque_nm, rpm_to_rad_s(data.speed_rpm))
+    if data.kind == "static_head_pump":
+        return StaticHeadPump(
+            data.torque_static_nm,
+            data.torque_nm,
+            rpm_to_rad_s(data.speed_rpm),
+        )
+    if data.kind == "constant_power":
+        return ConstantPower(data.power_w, rpm_to_rad_s(data.speed_min_rpm))
+    raise ValueError(f"Tipo de carga desconhecido: {data.kind}")
+
+
+def _build_load_fn(data: LoadIn):
+    obj = _build_load_obj(data)
+    if obj is None:
+        return lambda _w: 0.0
+    if data.kind == "quadratic" and data.base_fraction > 0:
+        w_n = rpm_to_rad_s(data.speed_rpm)
+        base = data.base_fraction * data.torque_nm
+        return lambda w: base + (data.torque_nm - base) * (w / w_n) ** 2
+    return obj
+
+
+def _build_loss(data: LossAssumptionsIn) -> LossAssumptions:
+    return LossAssumptions(
+        iron=data.iron_w,
+        friction_windage=data.friction_windage_w,
+        stray_fraction=data.stray_fraction_pct / 100.0,
     )
 
 
@@ -168,15 +221,15 @@ def _run_starting_results(
     feeder = _build_feeder(req.feeder)
     load_fn = _build_load_fn(req.load)
     configs = [
-        DOLConfig(label="DOL"),
+        DOLConfig(label="Partida direta"),
         StarDeltaConfig(
             switch_speed_ratio=req.star_delta_switch_ratio,
-            label="Y-Delta",
+            label="Estrela–triângulo",
         ),
         AutotransformerConfig(
             tap=req.autotrafo_tap,
             switch_speed_ratio=req.star_delta_switch_ratio,
-            label=f"Autotrafo {int(round(req.autotrafo_tap * 100))}%",
+            label=f"Autotransformador {int(round(req.autotrafo_tap * 100))}%",
         ),
         SoftStarterConfig(
             v_init_pu=0.35,
@@ -220,44 +273,71 @@ def _weg_preset_payload(name: str, ref: CatalogMotor) -> dict[str, Any]:
         "pf_50": float(cat.power_factor_partial.get(50, 0.0)),
         "inertia_kgm2": float(ref.inertia_kgm2) if ref.inertia_kgm2 > 0 else 0.05,
         "rated_torque_nm": float(ref.rated_torque_nm),
+        "loss_iron_w": float(MD1_LOSSES.iron),
+        "loss_fw_w": float(MD1_LOSSES.friction_windage),
     }
+
+
+_CUSTOM_PRESETS_PATH = Path("presets_custom.json")
+
+
+def _load_custom_presets() -> list[dict[str, Any]]:
+    if not _CUSTOM_PRESETS_PATH.exists():
+        return []
+    try:
+        raw = json.loads(_CUSTOM_PRESETS_PATH.read_text(encoding="utf-8"))
+        if isinstance(raw, list):
+            return [dict(item, custom=True) for item in raw if isinstance(item, dict)]
+    except (OSError, json.JSONDecodeError):
+        return []
+    return []
+
+
+def _write_custom_presets(items: list[dict[str, Any]]) -> None:
+    _CUSTOM_PRESETS_PATH.write_text(
+        json.dumps(items, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
 
 def list_presets() -> dict[str, Any]:
-    md1_base = {
-        "poles": int(MD1.poles),
-        "v_line": float(MD1_SUPPLY.v_line),
-        "frequency": float(MD1_SUPPLY.frequency),
-        "rated_kw": float(MD1_RATED_OUTPUT_W / 1e3),
-        "params": dict(MD1_DEFAULTS),
-        "loss_iron_w": float(MD1_LOSSES.iron),
-        "loss_fw_w": float(MD1_LOSSES.friction_windage),
-        "inertia_kgm2": 0.5,
-        "rated_torque_nm": 44.0,
-    }
-    presets = [
-        {"name": "MD-1 (Apostila)", "source": "manual", **md1_base},
-        {
-            "name": "MD-1 — Sobrecarga (60 N·m)",
-            "source": "manual",
-            **md1_base,
-            "rated_torque_nm": 60.0,
-        },
-        {
-            "name": "MD-1 — Partida Y–Δ",
-            "source": "manual",
-            **md1_base,
-            "start_kind": "Estrela–triângulo",
-        },
-        {
-            "name": "MD-1 — Ensaios (IEEE Std 112)",
-            "source": "tests",
-            **md1_base,
-        },
+    canonical = [
         _weg_preset_payload("WEG W22 5.5 kW — Cód. 11407736 (Catálogo)", WEG_11407736),
         _weg_preset_payload("WEG W22 7.5 kW — Cód. 11407291 (Catálogo)", WEG_11407291),
     ]
+    custom = [
+        {**p, "machine_type": p.get("machine_type", "induction")}
+        for p in _load_custom_presets()
+    ]
+    presets = canonical + custom
     return {"count": len(presets), "presets": presets}
+
+
+def save_custom_preset(req: CustomPresetIn) -> dict[str, Any]:
+    clean_name = req.name.strip()
+    canonical_names = {
+        "WEG W22 5.5 kW — Cód. 11407736 (Catálogo)",
+        "WEG W22 7.5 kW — Cód. 11407291 (Catálogo)",
+    }
+    if clean_name in canonical_names:
+        raise ValueError("Não é permitido sobrescrever um preset oficial de catálogo.")
+    payload = req.model_dump()
+    payload["name"] = clean_name
+    payload["machine_type"] = req.machine_type
+    payload["custom"] = True
+    items = [p for p in _load_custom_presets() if p.get("name") != clean_name]
+    items.append(payload)
+    _write_custom_presets(items)
+    return list_presets()
+
+
+def delete_custom_preset(name: str) -> dict[str, Any]:
+    items = _load_custom_presets()
+    filtered = [p for p in items if p.get("name") != name]
+    if len(filtered) == len(items):
+        raise ValueError(f"Preset personalizado não encontrado: {name}")
+    _write_custom_presets(filtered)
+    return list_presets()
 
 
 def simulate_motor(req: SimulateMotorRequest) -> dict[str, Any]:
@@ -268,23 +348,28 @@ def simulate_motor(req: SimulateMotorRequest) -> dict[str, Any]:
         r2=req.params.r2,
         x2=req.params.x2,
     )
-    motor = InductionMotor(poles=req.poles, params=params)
-    supply = Supply(v_line=req.v_line, frequency=req.frequency)
-    n_sync = motor.sync_speed_rpm(supply)
+    motor = InductionMotor(params, req.poles)
+    supply = Supply(req.v_line, req.frequency)
+    ns = motor.sync_speed_rpm(supply)
+    s_max, t_max = max_torque(motor, supply)
+    n_tmax = (1.0 - s_max) * ns
 
-    slips = np.linspace(1.0, 0.002, req.n_points)
+    # Faixa completa (-0.5*ns a 1.5*ns) com regioes Frenagem / Motor / Gerador
+    speeds = np.linspace(-0.5 * ns, 1.5 * ns, req.n_points)
+    load_obj = _build_load_obj(req.load)
     curve = []
-    for s in slips:
-        pt = solve_point(motor, supply, float(s))
-        speed_rpm = (1.0 - float(s)) * n_sync
+    for n in speeds:
+        s = 1.0 - float(n) / ns
+        pt = solve_point(motor, supply, s)
         load_t = None
-        if req.rated_torque_nm is not None:
-            ratio = speed_rpm / n_sync if n_sync > 0 else 0.0
-            load_t = req.rated_torque_nm * (ratio**2)
+        if load_obj is not None and 0.0 <= float(n) <= ns:
+            raw_t = float(load_obj(rpm_to_rad_s(float(n))))
+            if raw_t <= 1.25 * t_max:
+                load_t = raw_t
         curve.append(
             {
                 "slip": _clean_float(s),
-                "speed_rpm": _clean_float(speed_rpm),
+                "speed_rpm": _clean_float(n),
                 "torque_nm": _clean_float(pt.torque),
                 "current_a": _clean_float(pt.i1_abs),
                 "power_factor": _clean_float(pt.power_factor),
@@ -292,12 +377,173 @@ def simulate_motor(req: SimulateMotorRequest) -> dict[str, Any]:
             }
         )
 
+    crossings = []
+    stable_crossing = None
+    starts = None
+    if load_obj is not None:
+        analysis = analyze_load(
+            torque_of_speed(motor, supply),
+            load_obj,
+            sync_omega(motor, supply),
+        )
+        starts = bool(analysis.starts)
+        if analysis.operating is not None:
+            stable_crossing = {
+                "speed_rpm": analysis.operating.speed_rpm,
+                "torque_nm": analysis.operating.torque,
+            }
+        for c in analysis.crossings:
+            crossings.append(
+                {
+                    "speed_rpm": c.speed_rpm,
+                    "torque_nm": c.torque,
+                    "stable": c == analysis.operating,
+                }
+            )
+
     return _to_json(
         {
-            "sync_speed_rpm": n_sync,
+            "sync_speed_rpm": ns,
+            "s_max": s_max,
+            "t_max_nm": t_max,
+            "n_tmax_rpm": n_tmax,
             "thevenin": thevenin_summary(motor, supply),
             "starting_table": comparison_table(motor, supply, req.soft_k),
             "curve": curve,
+            "starts": starts,
+            "stable_crossing": stable_crossing,
+            "crossings": crossings,
+        }
+    )
+
+
+def compute_operating_point(req: OperatingPointRequest) -> dict[str, Any]:
+    params = CircuitParameters(
+        r1=req.params.r1,
+        x1=req.params.x1,
+        xm=req.params.xm,
+        r2=req.params.r2,
+        x2=req.params.x2,
+    )
+    motor = InductionMotor(params, req.poles)
+    supply = Supply(req.v_line, req.frequency)
+    loss = _build_loss(req.loss)
+    op = operate_at_speed(motor, supply, float(req.speed_rpm))
+    bal = balance_at_speed(motor, supply, loss, float(req.speed_rpm))
+    s_max, t_max = max_torque(motor, supply)
+    ns = op.sync_speed_rpm
+    n_tmax = (1.0 - s_max) * ns
+
+    nominal_rpm = round(0.97 * ns)
+    if req.loss.rated_kw > 0:
+        try:
+            nominal_rpm = round(
+                balance_at_output(motor, supply, loss, req.loss.rated_kw * 1e3).speed_rpm
+            )
+        except ValueError:
+            pass
+
+    p_in = float(bal.p_in)
+    losses_rows = [
+        {
+            "label": "Cobre do estator",
+            "watts": bal.p_cu1,
+            "pct_input": (100.0 * bal.p_cu1 / p_in) if p_in > 0 else None,
+            "origin": "calculada",
+        },
+        {
+            "label": "Ferro",
+            "watts": bal.p_fe,
+            "pct_input": (100.0 * bal.p_fe / p_in) if p_in > 0 else None,
+            "origin": "assumida",
+        },
+        {
+            "label": "Cobre do rotor",
+            "watts": bal.p_rcl,
+            "pct_input": (100.0 * bal.p_rcl / p_in) if p_in > 0 else None,
+            "origin": "calculada",
+        },
+        {
+            "label": "Atrito e ventilação",
+            "watts": bal.p_fw,
+            "pct_input": (100.0 * bal.p_fw / p_in) if p_in > 0 else None,
+            "origin": "assumida",
+        },
+        {
+            "label": "Suplementares",
+            "watts": bal.p_sup,
+            "pct_input": (100.0 * bal.p_sup / p_in) if p_in > 0 else None,
+            "origin": "assumida",
+        },
+    ]
+
+    t_op = float(thevenin_torque(motor, supply, op.slip))
+    return _to_json(
+        {
+            "speed_rpm": req.speed_rpm,
+            "sync_speed_rpm": ns,
+            "nominal_rpm": nominal_rpm,
+            "n_tmax_rpm": n_tmax,
+            "t_max_nm": t_max,
+            "slip_pct": op.slip * 100.0,
+            "rotor_frequency_hz": op.rotor_frequency,
+            "region": op.region.value,
+            "verdict": op.verdict(),
+            "torque_em_nm": bal.torque_em,
+            "torque_point_nm": t_op,
+            "torque_shaft_nm": bal.torque_shaft,
+            "p_in_kw": bal.p_in / 1e3,
+            "p_out_kw": bal.p_out / 1e3,
+            "efficiency_pct": bal.efficiency * 100.0,
+            "power_factor": bal.power_factor,
+            "line_current_a": bal.line_current_abs,
+            "stator_current_a": bal.stator_current_abs,
+            "losses": losses_rows,
+        }
+    )
+
+
+def estimate_from_bench_tests(req: BenchTestsRequest) -> dict[str, Any]:
+    dc_rec = ProcedureRecord(
+        req.method_name,
+        req.standard,
+        req.edition,
+        req.t_ref_c,
+        req.f_ref_hz,
+    )
+    r1_q = stator_resistance_from_dc(
+        req.r_term_ohm,
+        req.connection,
+        dc_rec,
+        req.t_meas_c,
+    )
+    lr_rec = ProcedureRecord(
+        req.method_name,
+        req.standard,
+        req.edition,
+        req.t_ref_c,
+        req.lr_freq_hz,
+    )
+    est = estimate_from_tests(
+        r1_q,
+        NoLoadData(req.nl_v_line_v, req.nl_current_a, req.nl_power_w, dc_rec),
+        LockedRotorData(req.lr_v_line_v, req.lr_current_a, req.lr_power_w, lr_rec),
+        rated_frequency=req.f_ref_hz,
+        stator_reactance_fraction=req.x1_fraction,
+    )
+    q_map = {
+        k: {
+            "value": q.value,
+            "unit": q.unit,
+            "origin": q.origin.value,
+            "source": q.source,
+        }
+        for k, q in est.quantities.items()
+    }
+    return _to_json(
+        {
+            "parameters": {k: est.quantities[k].value for k in ("r1", "x1", "xm", "r2", "x2")},
+            "circuit_quantities": q_map,
         }
     )
 
@@ -447,7 +693,9 @@ def compare_starting(req: StartingCompareRequest) -> dict[str, Any]:
 def compute_thermal_envelope(req: ThermalEnvelopeRequest) -> dict[str, Any]:
     results = _run_starting_results(req.starting)
     limits = _build_limits(req.limits)
-    assessments = compare_thermal_envelopes(results, limits, export_points=req.export_points)
+    assessments = compare_thermal_envelopes(
+        results, limits, export_points=req.export_points
+    )
     limit_curve = build_thermal_limit_curve(limits)
     bundle = export_protection_bundle(assessments, limits)
     return _to_json(
@@ -536,7 +784,7 @@ def run_saturation(req: SaturationRequest) -> dict[str, Any]:
         exponent=req.exponent,
     )
     v_lines = np.linspace(req.v_min_v, req.v_max_v, req.n_voltages).tolist()
-    sweep = sweep_no_load_saturation(
+    i0_linear, i0_sat = sweep_no_load_saturation(
         v_lines_v=v_lines,
         freq_hz=req.freq_hz,
         poles=req.poles,
@@ -557,15 +805,15 @@ def run_saturation(req: SaturationRequest) -> dict[str, Any]:
         curve=curve,
         slip=req.operating_slip,
     )
-    return _to_json(
+    sweep = [
         {
-            "operating_point": asdict(op),
-            "no_load_sweep": [
-                {"i0_linear_a": i_linear, "i0_saturated_a": i_saturated}
-                for i_linear, i_saturated in zip(*sweep, strict=True)
-            ],
+            "v_line_v": v_l,
+            "i0_linear_a": i_lin,
+            "i0_sat_a": i_sat,
         }
-    )
+        for v_l, i_lin, i_sat in zip(v_lines, i0_linear, i0_sat, strict=True)
+    ]
+    return _to_json({"operating_point": asdict(op), "no_load_sweep": sweep})
 
 
 def build_engcalc_contract(req: EngCalcContractRequest) -> dict[str, Any]:
@@ -583,34 +831,70 @@ def build_engcalc_contract(req: EngCalcContractRequest) -> dict[str, Any]:
     return _to_json(asdict(dto))
 
 
-def get_explanations() -> dict[str, Any]:
-    """Exporta textos metodologicos de motorlab.ui.explicacoes de forma segura."""
-    sections: list[dict[str, str]] = []
-    try:
-        from motorlab.ui import explicacoes
+def generate_markdown_report(req: ReportMarkdownRequest) -> dict[str, Any]:
+    params = CircuitParameters(
+        r1=req.params.r1,
+        x1=req.params.x1,
+        xm=req.params.xm,
+        r2=req.params.r2,
+        x2=req.params.x2,
+    )
+    motor = InductionMotor(params, req.poles)
+    supply = Supply(req.v_line, req.frequency)
+    loss = _build_loss(req.loss)
+    load = _build_load_obj(req.load)
+    if load is None:
+        raise ValueError("Selecione uma carga para gerar o relatório.")
+    method = build_start_method(
+        req.start_kind,
+        switch_rpm=req.switch_rpm,
+        k=req.soft_k,
+        ramp_time=req.soft_ramp_time_s,
+    )
+    rated_w = req.loss.rated_kw * 1e3 if req.loss.rated_kw > 0 else None
+    limits = (
+        Limits(rated_w, req.limit_start_time_s, req.limit_start_current_a)
+        if req.use_limits
+        else Limits(rated_w)
+    )
+    report = build_report(
+        motor,
+        supply,
+        loss,
+        load,
+        req.inertia_kgm2,
+        method,
+        limits,
+        title=req.title,
+    )
+    unverified = [c.name for c in report.checks if c.status == UNKNOWN]
+    return {
+        "overall": report.overall,
+        "unverified": unverified,
+        "markdown": report.to_markdown(),
+    }
 
-        for name in sorted(dir(explicacoes)):
-            if name.startswith("_"):
-                continue
-            val = getattr(explicacoes, name)
-            if isinstance(val, str) and len(val.strip()) > 0:
-                sections.append({"key": name, "text": val.strip()})
-            elif isinstance(val, dict):
-                for k, v in val.items():
-                    if isinstance(v, str) and len(v.strip()) > 0:
-                        sections.append({"key": f"{name}.{k}", "text": v.strip()})
-    except Exception:
-        pass
-    if not sections:
-        sections = [
+
+def get_explanations() -> dict[str, Any]:
+    """Exporta as secoes estruturadas de motorlab.ui.explicacoes."""
+    from motorlab.ui.explicacoes import SECTIONS
+
+    payload = []
+    for sec in SECTIONS:
+        payload.append(
             {
-                "key": "metodologia",
-                "text": (
-                    "O MotorLab combina circuito equivalente monofasico por fase, "
-                    "estimacao com proveniencia (A8), dinamica eletromecanica "
-                    "acoplada ao alimentador (M19-M22), fisica operacional R(T), "
-                    "V/f e Xm(Im) (M23-M25) e contrato SI para EngCalc v1 (M26)."
-                ),
+                "id": sec.id,
+                "title": sec.title,
+                "intro": sec.intro,
+                "equations": [
+                    {"label": eq.label, "latex": eq.latex, "note": eq.note}
+                    for eq in sec.equations
+                ],
+                "assumptions": list(sec.assumptions),
+                "limitations": list(sec.limitations),
+                "source": sec.source,
+                "code": list(sec.code),
+                "tests": list(sec.tests),
             }
-        ]
-    return {"sections": sections}
+        )
+    return {"count": len(payload), "sections": payload}
