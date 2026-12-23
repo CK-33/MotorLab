@@ -1,0 +1,31 @@
+{
+  "module": "M22",
+  "base_commit": "7dab25d",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M22_MotorLab_v3.pdf",
+      "size_bytes": 911479,
+      "sha256": "7e2c838099712e5f477265ea768e64de1f142a581703fd0b0df516abcb2b2002"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M22.md",
+      "size_bytes": 1571,
+      "sha256": "671b8b1b37f3b04392df4e523d7c64b5f890599294462640c367b2977af322ec"
+    },
+    {
+      "path": "docs/decisoes/022_gemini_transitorio_dq_m22.md",
+      "size_bytes": 1218,
+      "sha256": "fae2f3535b51bb641da45e64ca2c61ef43cb1f6ce91e9c2e52b525ad3304fb29"
+    },
+    {
+      "path": "src/motorlab/dynamics/dq_transient.py",
+      "size_bytes": 13119,
+      "sha256": "4a8a4365a04f88ecf84f8ca9d16c8c6579869d231d6a455c7c34c3a4aea3d083"
+    },
+    {
+      "path": "tests/test_dq_transient.py",
+      "size_bytes": 2262,
+      "sha256": "1a2e41f5170cee8fa973dfbf91820701fadad962e93c8701c028529e1db32ad5"
+    }
+  ]
+}
