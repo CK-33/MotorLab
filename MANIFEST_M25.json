@@ -1,0 +1,31 @@
+{
+  "module": "M25",
+  "base_commit": "09b1b4e",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M25_MotorLab_v3.pdf",
+      "size_bytes": 441543,
+      "sha256": "36cf1fd3d23ed9a68ea0163d61ef0b42eb3a826d3c72090aa8b39d81edcb443f"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M25.md",
+      "size_bytes": 1553,
+      "sha256": "e954e9eced9cfe6d42efc0a63d06db3518a3630b530171be2647a4ac88222755"
+    },
+    {
+      "path": "docs/decisoes/025_gemini_saturacao_xm_m25.md",
+      "size_bytes": 877,
+      "sha256": "22a8a7b486387b8beb53f3492af3d19e6370d57a11960bd9040ebe4a127b2480"
+    },
+    {
+      "path": "src/motorlab/machines/induction/saturation.py",
+      "size_bytes": 5653,
+      "sha256": "41e009e2f6d67c1f8bf1b0a4a5c82a3c0d299bd04f7110ceae000908428bbf2d"
+    },
+    {
+      "path": "tests/test_saturation.py",
+      "size_bytes": 2179,
+      "sha256": "037d0463a4af2f09657f54398582122d2c1eaf04dfd447d0655bbc254b9847ae"
+    }
+  ]
+}
