@@ -1,0 +1,31 @@
+{
+  "module": "M24",
+  "base_commit": "0096a11",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M24_MotorLab_v3.pdf",
+      "size_bytes": 434714,
+      "sha256": "7d2a88d5738296e3bc1d36e90f07ed16edfa945ff6475a15b2b59d3067e7d6c2"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M24.md",
+      "size_bytes": 1539,
+      "sha256": "f7816797faf94b1322d54dd9522882cacf9ee3fc0b889e49a0701f09daf0729b"
+    },
+    {
+      "path": "docs/decisoes/024_gemini_acionamento_vf_m24.md",
+      "size_bytes": 952,
+      "sha256": "e1ff2b2600c2b24c23899a62c98a711b51af46d499a72585895950652212ea42"
+    },
+    {
+      "path": "src/motorlab/machines/induction/vf_drive.py",
+      "size_bytes": 6027,
+      "sha256": "d261d62ea3145df08f79a6f51b3c792e36e71f19205a997252d1c0d2490beae1"
+    },
+    {
+      "path": "tests/test_vf_drive.py",
+      "size_bytes": 2126,
+      "sha256": "99ed7ac166229fc6f56aa2c7210266fce34e17f8e07494b2215a78a232211221"
+    }
+  ]
+}
