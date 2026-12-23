@@ -1,0 +1,36 @@
+{
+  "module": "M26",
+  "base_commit": "d41550c",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M26_MotorLab_v3.pdf",
+      "size_bytes": 188081,
+      "sha256": "160b53bcaf00f2da05cd9845b80f686109cfecd1867e546a93e39ddae0950448"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M26.md",
+      "size_bytes": 1597,
+      "sha256": "5fe29819d881f998026a20af65461e061540910ca0f936b0c99116e7669964bd"
+    },
+    {
+      "path": "docs/decisoes/026_gemini_contrato_engcalc_m26.md",
+      "size_bytes": 1008,
+      "sha256": "797e31652574cc0a0706678f524baa834436164ab450066daa918c81bb0b81ab"
+    },
+    {
+      "path": "src/motorlab/integration/__init__.py",
+      "size_bytes": 426,
+      "sha256": "52309ab223304068bee3ef6c9bfd3407c3584484ca0ee0a2c3670df130b29149"
+    },
+    {
+      "path": "src/motorlab/integration/engcalc_contract.py",
+      "size_bytes": 7596,
+      "sha256": "ad3058acacca66d4adc9a0419d0f2b8e1886ea892bcf1b8869197f0db6aec8ba"
+    },
+    {
+      "path": "tests/test_engcalc_contract.py",
+      "size_bytes": 2795,
+      "sha256": "cfa5a3a2755c0a1203511514c2f604199d32b7b11e48796a1316594e10734717"
+    }
+  ]
+}
