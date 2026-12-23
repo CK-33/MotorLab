@@ -1,0 +1,41 @@
+{
+  "module": "M16",
+  "base_commit": "aca3722",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M16_MotorLab_v3.pdf",
+      "size_bytes": 247365,
+      "sha256": "857d5881f37c5bfcd7f4bc5f77b554725bae1ca0f3663f10efccdc0a13104597"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M16.md",
+      "size_bytes": 1527,
+      "sha256": "78176885ba0125cdf36c8f452ed28c4b3e73c52ab116053cd1191fae6ab60803"
+    },
+    {
+      "path": "docs/decisoes/016_gemini_diagnostico_multimodal_prot_m16.md",
+      "size_bytes": 1538,
+      "sha256": "252eec70a6fa69826efef3da0c6180de3447859d50955d5f70b8c072d31565af"
+    },
+    {
+      "path": "src/motorlab/machines/induction/estimation/__pycache__/diagnostics_v3.cpython-311.pyc",
+      "size_bytes": 13876,
+      "sha256": "6000be507fbbf171c332143a87f063b87c1929efa1316a57622aa526b775405d"
+    },
+    {
+      "path": "src/motorlab/machines/induction/estimation/diagnostics_v3.py",
+      "size_bytes": 8721,
+      "sha256": "40415213678986bf970b9d5b72fa57c252a696e0c28dac37e0067d892bb3e6e4"
+    },
+    {
+      "path": "tests/__pycache__/test_diagnostics_v3.cpython-311.pyc",
+      "size_bytes": 4378,
+      "sha256": "cbfc5a940a98d734e3b1360c945dc0bf5f18b5ec4174f4e973cd1e8a64bbf97d"
+    },
+    {
+      "path": "tests/test_diagnostics_v3.py",
+      "size_bytes": 2470,
+      "sha256": "c64db108b28eaf27ab0a97c17b3be0fb42875e2d5919f3791c7c71fe323b15de"
+    }
+  ]
+}
