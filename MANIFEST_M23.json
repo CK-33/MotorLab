@@ -1,0 +1,31 @@
+{
+  "module": "M23",
+  "base_commit": "M22-pending",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M23_MotorLab_v3.pdf",
+      "size_bytes": 460512,
+      "sha256": "0b79709644a8c9a49fbfcc0262bfa713d13793d054a9cafb5b010381b8f6a214"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M23.md",
+      "size_bytes": 1594,
+      "sha256": "4bd741b6352fd00d85c02b54a8763805abe9e7fc2f29f34766743b5e093e542e"
+    },
+    {
+      "path": "docs/decisoes/023_gemini_acoplamento_termico_m23.md",
+      "size_bytes": 974,
+      "sha256": "f3b66a4f75b844db8042a3496f1e36eeb384be6d1c0fdb25bc92df2a620f79cb"
+    },
+    {
+      "path": "src/motorlab/machines/induction/thermal_resistance.py",
+      "size_bytes": 6944,
+      "sha256": "fd6513043e9d93f5b43a080ac408ec946e3f03d889eb75fcfee5b4debe960653"
+    },
+    {
+      "path": "tests/test_thermal_resistance.py",
+      "size_bytes": 2453,
+      "sha256": "fa9bb91463fbf58be0b85c1aa399848e8b9929edcbbe2dbb2a2088eac10794dc"
+    }
+  ]
+}
