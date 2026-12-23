@@ -1,0 +1,31 @@
+{
+  "module": "M17",
+  "base_commit": "51f88cc",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M17_MotorLab_v3.pdf",
+      "size_bytes": 214135,
+      "sha256": "02b8aeadfc3db45a17870ad6ea5b88a9e2a7a3f46296d052ed200e9c862fbf0d"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M17.md",
+      "size_bytes": 1616,
+      "sha256": "80eb8088ffea1c05f1c262820a7b682c5bc5f5b975fb7e697329ba3297caff66"
+    },
+    {
+      "path": "docs/decisoes/017_gemini_estimador_7d_m17.md",
+      "size_bytes": 1406,
+      "sha256": "fadaf52f52a5a319b3b29dbf6a4fbb37e90881bff81dcadcb112081002271151"
+    },
+    {
+      "path": "src/motorlab/machines/induction/estimation/double_cage_7d.py",
+      "size_bytes": 10249,
+      "sha256": "de4dbd10c09f282bf9ce6da17fb615b938243cf6d111d05cf6151d20f0ddf5ed"
+    },
+    {
+      "path": "tests/test_double_cage_7d.py",
+      "size_bytes": 2943,
+      "sha256": "3ab5f84596a86de67c52aff2da98d61113faa5d3cfde512fb5727cf2e704fe0c"
+    }
+  ]
+}
