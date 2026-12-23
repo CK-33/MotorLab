@@ -1,0 +1,31 @@
+{
+  "module": "M20",
+  "base_commit": "0bd29d0",
+  "files": [
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M20_MotorLab_v3.pdf",
+      "size_bytes": 685388,
+      "sha256": "5a591968206011f8961721b92b2cd11dd2c787f800b7301b4ed4e10766b24515"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M20.md",
+      "size_bytes": 1571,
+      "sha256": "8b5b7b0f14199e4f250a0986c1f6604fdcc77fb4ca42486d72c7c1894c058676"
+    },
+    {
+      "path": "docs/decisoes/020_gemini_metodos_partida_m20.md",
+      "size_bytes": 1264,
+      "sha256": "d7376623d24be1ef13baf3107357f427fd948729cd614c858fc67733e91f66cd"
+    },
+    {
+      "path": "src/motorlab/dynamics/starting_methods.py",
+      "size_bytes": 17029,
+      "sha256": "3176bec9bde003d75fabca1087c11c170b26e0a3d37a41c23ca427394167c6a6"
+    },
+    {
+      "path": "tests/test_starting_methods.py",
+      "size_bytes": 3345,
+      "sha256": "4e077669eb9565726e4eec4f658980ec13ea5f098e3e479343e22b35715c7cde"
+    }
+  ]
+}
