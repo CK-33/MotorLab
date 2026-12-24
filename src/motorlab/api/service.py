@@ -79,6 +79,12 @@ from motorlab.machines.induction.saturation import (
     solve_saturated_operating_point,
     sweep_no_load_saturation,
 )
+from motorlab.machines.induction.estimation.double_cage_7c import DoubleCageTrainingTargets
+from motorlab.machines.induction.estimation.double_cage_7d import (
+    DoubleCage7dConfig,
+    PartialLoadSpec,
+    estimate_double_cage_7d,
+)
 from motorlab.machines.induction.thermal_resistance import (
     adjust_stator_rotor_resistances,
     compare_cold_vs_hot_start,
@@ -98,6 +104,7 @@ from motorlab.ui.model import (
     estimate_catalog_for_ui,
     thevenin_summary,
 )
+from motorlab.validation.catalog_curves import BlindSplit, CatalogCurves
 from motorlab.validation.catalog_inputs import weg_catalog
 from motorlab.validation.references import MD1, MD1_SUPPLY
 from motorlab.validation.references_md1_losses import MD1_LOSSES, MD1_RATED_OUTPUT_W
@@ -278,7 +285,7 @@ def _weg_preset_payload(name: str, ref: CatalogMotor) -> dict[str, Any]:
     }
 
 
-_CUSTOM_PRESETS_PATH = Path("presets_custom.json")
+_CUSTOM_PRESETS_PATH = Path(__file__).resolve().parents[3] / "presets_custom.json"
 
 
 def _load_custom_presets() -> list[dict[str, Any]]:
@@ -548,7 +555,170 @@ def estimate_from_bench_tests(req: BenchTestsRequest) -> dict[str, Any]:
     )
 
 
+def _estimate_catalog_double_cage(req: CatalogEstimateRequest) -> dict[str, Any]:
+    if req.pf_100 is None or req.pf_100 <= 0.0:
+        raise ValueError(
+            "O estimador 7d (dupla gaiola) exige o fator de potência nominal (cos φ 100%)."
+        )
+    if req.cmax_cn is None or req.cmax_cn <= 0.0:
+        raise ValueError(
+            "O estimador 7d (dupla gaiola) exige o conjugado máximo (Cmáx/Cn)."
+        )
+
+    targets = DoubleCageTrainingTargets(
+        v_line_v=req.v_line,
+        freq_hz=req.frequency,
+        poles=req.poles,
+        rated_power_w=req.rated_kw * 1e3,
+        rated_speed_rpm=req.rated_rpm,
+        rated_current_a=req.rated_current,
+        power_factor_rated=req.pf_100,
+        efficiency_rated=req.eff_100_pct / 100.0,
+        i0_a=req.no_load_current,
+        ip_in=req.ip_in,
+        cp_cn=req.cp_cn,
+        cmax_cn=req.cmax_cn,
+        r1_fixed_ohm=req.r1_measured,
+    )
+
+    partial_specs: list[PartialLoadSpec] = []
+    if req.eff_75_pct and req.pf_75:
+        partial_specs.append(
+            PartialLoadSpec(
+                load_fraction=0.75,
+                efficiency=req.eff_75_pct / 100.0,
+                power_factor=req.pf_75,
+            )
+        )
+    if req.eff_50_pct and req.pf_50:
+        partial_specs.append(
+            PartialLoadSpec(
+                load_fraction=0.50,
+                efficiency=req.eff_50_pct / 100.0,
+                power_factor=req.pf_50,
+            )
+        )
+
+    res7d = estimate_double_cage_7d(
+        targets,
+        BlindSplit(
+            test_curves=CatalogCurves(
+                motor_id="api-catalog-estimate",
+                label="Estimativa pela API sem curvas cegas",
+            )
+        ),
+        DoubleCage7dConfig(),
+        partial_loads=tuple(partial_specs),
+    )
+
+    # Equivalente paralelo em regime nominal (s = s_n) para compatibilidade com CircuitParameters
+    s_n = targets.slip_rated
+    z_o = complex(res7d.rotor.r_o_ohm / s_n, res7d.rotor.x_o_ohm)
+    z_i = complex(res7d.rotor.r_i_ohm / s_n, res7d.rotor.x_i_ohm)
+    z_eq = (z_o * z_i) / (z_o + z_i)
+    r2_eq = max(float(z_eq.real * s_n), 1e-4)
+    x2_eq = max(float(z_eq.imag), 1e-4)
+
+    params_dict = {
+        "r1": float(res7d.r1_ohm),
+        "x1": float(res7d.x1_ohm),
+        "xm": float(res7d.xm_ohm),
+        "r2": r2_eq,
+        "x2": x2_eq,
+    }
+    p_rot_w = float(res7d.p_rot_estimate.watts)
+    loss_dict = {
+        "iron_w": float(p_rot_w * req.iron_share),
+        "friction_windage_w": float(p_rot_w * (1.0 - req.iron_share)),
+        "stray_load_fraction": float(req.stray_fraction_pct / 100.0),
+        "rated_kw": float(req.rated_kw),
+    }
+
+    errs = res7d.errors
+    fit_rows = [
+        {
+            "metric": "Ip/In",
+            "catalog": req.ip_in,
+            "model": req.ip_in * (1.0 + errs["ip_err_pct"] / 100.0),
+            "error_pct": errs["ip_err_pct"],
+        },
+        {
+            "metric": "Cp/Cn",
+            "catalog": req.cp_cn,
+            "model": req.cp_cn * (1.0 + errs["cp_err_pct"] / 100.0),
+            "error_pct": errs["cp_err_pct"],
+        },
+        {
+            "metric": "Cmáx/Cn",
+            "catalog": req.cmax_cn,
+            "model": req.cmax_cn * (1.0 + errs["cmax_err_pct"] / 100.0),
+            "error_pct": errs["cmax_err_pct"],
+        },
+        {
+            "metric": "In (A)",
+            "catalog": req.rated_current,
+            "model": req.rated_current * (1.0 + errs["in_err_pct"] / 100.0),
+            "error_pct": errs["in_err_pct"],
+        },
+        {
+            "metric": "I0 (A)",
+            "catalog": req.no_load_current,
+            "model": req.no_load_current * (1.0 + errs["i0_err_pct"] / 100.0),
+            "error_pct": errs["i0_err_pct"],
+        },
+        {
+            "metric": "cos φ 100%",
+            "catalog": req.pf_100,
+            "model": req.pf_100 * (1.0 + errs["pf_err_pct"] / 100.0),
+            "error_pct": errs["pf_err_pct"],
+        },
+        {
+            "metric": "η 100% (%)",
+            "catalog": req.eff_100_pct,
+            "model": req.eff_100_pct * (1.0 + errs["eta_err_pct"] / 100.0),
+            "error_pct": errs["eta_err_pct"],
+        },
+    ]
+
+    notes = [
+        "Estimador 7d (dupla gaiola) executado com parâmetros equivalentes em s_n.",
+        f"Modo de calibração: {res7d.calibration_mode} · P_rot estimada = {p_rot_w:.1f} W.",
+    ]
+
+    return _to_json(
+        {
+            "parameters": params_dict,
+            "loss": loss_dict,
+            "circuit_quantities": {
+                k: {
+                    "value": v,
+                    "unit": "Ω",
+                    "origin": "inferida",
+                    "source": "Estimador 7d (dupla gaiola)",
+                }
+                for k, v in params_dict.items()
+            },
+            "loss_quantities": {},
+            "fit_rows": fit_rows,
+            "notes": notes,
+            "rotor_details": {
+                "model": "double_cage",
+                "r_o_ohm": float(res7d.rotor.r_o_ohm),
+                "x_o_ohm": float(res7d.rotor.x_o_ohm),
+                "r_i_ohm": float(res7d.rotor.r_i_ohm),
+                "x_i_ohm": float(res7d.rotor.x_i_ohm),
+            },
+            "refined": True,
+            "converged": True,
+            "cost_initial": float(res7d.base_fit.cost),
+            "cost_final": float(res7d.cost),
+        }
+    )
+
+
 def estimate_catalog(req: CatalogEstimateRequest) -> dict[str, Any]:
+    if req.rotor_model == "double_cage":
+        return _estimate_catalog_double_cage(req)
     res = estimate_catalog_for_ui(
         poles=req.poles,
         frequency=req.frequency,

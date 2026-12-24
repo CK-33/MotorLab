@@ -110,6 +110,7 @@ class CatalogEstimateRequest(BaseModel):
     iron_share: float = Field(default=0.60, ge=0, le=1.0)
     r1_measured: float | None = Field(default=None, ge=0)
     use_refine: bool = True
+    rotor_model: Literal["single_cage", "double_cage"] = "single_cage"
 
 
 class ThermalResistanceRequest(BaseModel):

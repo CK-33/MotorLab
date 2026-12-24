@@ -580,8 +580,18 @@ th {
   flex-wrap: wrap;
 }
 
+.eq-math {
+  white-space: normal;
+  overflow-x: auto;
+}
+
 .eq-math .katex-display {
+  display: block;
   margin: 4px 0 !important;
+  text-align: left !important;
+}
+
+.eq-math .katex-display > .katex {
   text-align: left !important;
 }
 

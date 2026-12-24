@@ -147,9 +147,10 @@ export default function App() {
     x2: "",
   });
   const [newPresetName, setNewPresetName] = useState("");
+  const [rotorModel, setRotorModel] = useState<"single_cage" | "double_cage">("single_cage");
   const [showNewMachineModal, setShowNewMachineModal] = useState(false);
   const [newMachineType, setNewMachineType] = useState<"induction">("induction");
-  const [newMachineSource, setNewMachineSource] = useState<"active" | "manual">("active");
+  const [newMachineSource, setNewMachineSource] = useState<"manual" | "tests" | "catalog">("manual");
   const [newMachineError, setNewMachineError] = useState<string | null>(null);
   const [newMachineForm, setNewMachineForm] = useState({
     v_line: 380,
@@ -161,6 +162,29 @@ export default function App() {
     xm: 34.0,
     r2: 0.56,
     x2: 1.05,
+  });
+  const [newMachineTests, setNewMachineTests] = useState({
+    r_term_ohm: 0.92,
+    connection: "Y",
+    t_meas_c: 25,
+    t_ref_c: 75,
+    v_nl: 380,
+    i_nl: 6.72,
+    p_nl: 420,
+    v_bl: 85,
+    i_bl: 15.0,
+    p_bl: 750,
+  });
+  const [newMachineCat, setNewMachineCat] = useState({
+    rated_kw: 7.5,
+    rated_rpm: 1750,
+    rated_current: 15.0,
+    no_load_current: 6.72,
+    ip_in: 7.3,
+    cp_cn: 2.8,
+    cmax_cn: 3.3,
+    eff_100_pct: 91.0,
+    pf_100: 0.77,
   });
 
   // Bench tests (IEEE Std 112)
@@ -365,7 +389,7 @@ export default function App() {
   function openNewMachineModal() {
     setNewMachineError(null);
     setNewMachineType("induction");
-    setNewMachineSource("active");
+    setNewMachineSource(paramMode);
     setNewMachineForm({
       v_line: vLine,
       frequency: freq,
@@ -376,6 +400,29 @@ export default function App() {
       xm: params.xm,
       r2: params.r2,
       x2: params.x2,
+    });
+    setNewMachineTests({
+      r_term_ohm: testForm.r_term_ohm,
+      connection: testForm.connection,
+      t_meas_c: testForm.t_meas_c,
+      t_ref_c: testForm.t_ref_c,
+      v_nl: testForm.nl_v_line_v,
+      i_nl: testForm.nl_current_a,
+      p_nl: testForm.nl_power_w,
+      v_bl: testForm.lr_v_line_v,
+      i_bl: testForm.lr_current_a,
+      p_bl: testForm.lr_power_w,
+    });
+    setNewMachineCat({
+      rated_kw: catForm.rated_kw,
+      rated_rpm: catForm.rated_rpm,
+      rated_current: catForm.rated_current,
+      no_load_current: catForm.no_load_current,
+      ip_in: catForm.ip_in,
+      cp_cn: catForm.cp_cn,
+      cmax_cn: catForm.cmax_cn,
+      eff_100_pct: catForm.eff_100_pct,
+      pf_100: catForm.pf_100,
     });
     setShowNewMachineModal(true);
   }
@@ -388,10 +435,11 @@ export default function App() {
     }
 
     const useManual = newMachineSource === "manual";
-    const targetVLine = useManual ? newMachineForm.v_line : vLine;
-    const targetFreq = useManual ? newMachineForm.frequency : freq;
-    const targetPoles = useManual ? Math.round(newMachineForm.poles) : poles;
-    const targetInertia = useManual ? newMachineForm.inertia_kgm2 : inertia;
+    const useCatalog = newMachineSource === "catalog";
+    const targetVLine = newMachineForm.v_line;
+    const targetFreq = newMachineForm.frequency;
+    const targetPoles = Math.round(newMachineForm.poles);
+    const targetInertia = newMachineForm.inertia_kgm2;
     const targetParams = useManual
       ? {
           r1: newMachineForm.r1,
@@ -427,19 +475,19 @@ export default function App() {
         api.saveCustomPreset({
           name,
           machine_type: newMachineType,
-          source: useManual ? "manual" : paramMode,
+          source: newMachineSource,
           poles: targetPoles,
           v_line: targetVLine,
           frequency: targetFreq,
-          rated_kw: paramMode === "catalog" && !useManual ? catForm.rated_kw : loss.rated_kw,
-          rated_rpm: paramMode === "catalog" && !useManual ? catForm.rated_rpm : undefined,
-          rated_current: paramMode === "catalog" && !useManual ? catForm.rated_current : undefined,
-          no_load_current: paramMode === "catalog" && !useManual ? catForm.no_load_current : undefined,
-          ip_in: paramMode === "catalog" && !useManual ? catForm.ip_in : undefined,
-          cp_cn: paramMode === "catalog" && !useManual ? catForm.cp_cn : undefined,
-          cmax_cn: paramMode === "catalog" && !useManual ? catForm.cmax_cn : undefined,
-          eff_100_pct: paramMode === "catalog" && !useManual ? catForm.eff_100_pct : undefined,
-          pf_100: paramMode === "catalog" && !useManual ? catForm.pf_100 : undefined,
+          rated_kw: useCatalog ? newMachineCat.rated_kw : loss.rated_kw,
+          rated_rpm: useCatalog ? newMachineCat.rated_rpm : undefined,
+          rated_current: useCatalog ? newMachineCat.rated_current : undefined,
+          no_load_current: useCatalog ? newMachineCat.no_load_current : undefined,
+          ip_in: useCatalog ? newMachineCat.ip_in : undefined,
+          cp_cn: useCatalog ? newMachineCat.cp_cn : undefined,
+          cmax_cn: useCatalog ? newMachineCat.cmax_cn : undefined,
+          eff_100_pct: useCatalog ? newMachineCat.eff_100_pct : undefined,
+          pf_100: useCatalog ? newMachineCat.pf_100 : undefined,
           inertia_kgm2: targetInertia,
           rated_torque_nm: load.torque_nm,
           loss_iron_w: loss.iron_w,
@@ -451,12 +499,17 @@ export default function App() {
         setPresetName(name);
         setNewPresetName("");
         setShowNewMachineModal(false);
+        setVLine(targetVLine);
+        setFreq(targetFreq);
+        setPoles(targetPoles);
+        setInertia(targetInertia);
+        setParamMode(newMachineSource);
         if (useManual) {
-          setVLine(targetVLine);
-          setFreq(targetFreq);
-          setPoles(targetPoles);
-          setInertia(targetInertia);
           setParams(targetParams);
+        } else if (newMachineSource === "tests") {
+          setTestForm((prev) => ({ ...prev, ...newMachineTests }));
+        } else if (useCatalog) {
+          setCatForm((prev) => ({ ...prev, ...newMachineCat }));
         }
       }
     );
@@ -505,6 +558,7 @@ export default function App() {
           v_line: vLine,
           ...catForm,
           use_refine: true,
+          rotor_model: rotorModel,
         }),
       (res) => {
         setCatResult(res);
@@ -973,15 +1027,256 @@ export default function App() {
                 </label>
 
                 <label className="field" style={{ gridColumn: "1 / -1" }}>
-                  <span>Origem dos dados</span>
+                  <span>Origem do cadastro</span>
                   <select
                     value={newMachineSource}
-                    onChange={(e) => setNewMachineSource(e.target.value as "active" | "manual")}
+                    onChange={(e) =>
+                      setNewMachineSource(e.target.value as "manual" | "tests" | "catalog")
+                    }
                   >
-                    <option value="active">Reaproveitar dados ativos da tela atual</option>
-                    <option value="manual">Preencher parâmetros diretamente neste modal</option>
+                    <option value="manual">Digitar valores</option>
+                    <option value="tests">Ensaios de bancada (IEEE Std 112)</option>
+                    <option value="catalog">Placa / catálogo</option>
                   </select>
                 </label>
+
+                {newMachineSource === "tests" && (
+                  <>
+                    <label className="field">
+                      <span>R_borne (Ω)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.r_term_ohm}
+                        onChange={(e) =>
+                          setNewMachineTests({
+                            ...newMachineTests,
+                            r_term_ohm: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Ligação</span>
+                      <select
+                        value={newMachineTests.connection}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, connection: e.target.value })
+                        }
+                      >
+                        <option value="Y">Estrela (Y)</option>
+                        <option value="D">Triângulo (Δ)</option>
+                      </select>
+                    </label>
+                    <label className="field">
+                      <span>T medição (°C)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.t_meas_c}
+                        onChange={(e) =>
+                          setNewMachineTests({
+                            ...newMachineTests,
+                            t_meas_c: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>T referência (°C)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.t_ref_c}
+                        onChange={(e) =>
+                          setNewMachineTests({
+                            ...newMachineTests,
+                            t_ref_c: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>V_vazio (V)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.v_nl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, v_nl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>I_vazio (A)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.i_nl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, i_nl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>P_vazio (W)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.p_nl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, p_nl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>V_bloq (V)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.v_bl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, v_bl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>I_bloq (A)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.i_bl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, i_bl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>P_bloq (W)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineTests.p_bl}
+                        onChange={(e) =>
+                          setNewMachineTests({ ...newMachineTests, p_bl: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+
+                {newMachineSource === "catalog" && (
+                  <>
+                    <label className="field">
+                      <span>Potência (kW)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.rated_kw}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, rated_kw: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Rotação nominal (rpm)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.rated_rpm}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, rated_rpm: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Iₙ (A)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.rated_current}
+                        onChange={(e) =>
+                          setNewMachineCat({
+                            ...newMachineCat,
+                            rated_current: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>I₀ (A)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.no_load_current}
+                        onChange={(e) =>
+                          setNewMachineCat({
+                            ...newMachineCat,
+                            no_load_current: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Iₚ / Iₙ</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.ip_in}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, ip_in: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Cₚ / Cₙ</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.cp_cn}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, cp_cn: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Cmáx / Cₙ</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.cmax_cn}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, cmax_cn: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>Rendimento 100% (%)</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={newMachineCat.eff_100_pct}
+                        onChange={(e) =>
+                          setNewMachineCat({
+                            ...newMachineCat,
+                            eff_100_pct: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="field">
+                      <span>cos φ 100%</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={newMachineCat.pf_100}
+                        onChange={(e) =>
+                          setNewMachineCat({ ...newMachineCat, pf_100: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                  </>
+                )}
 
                 {newMachineSource === "manual" && (
                   <>
@@ -1518,6 +1813,20 @@ export default function App() {
                       onChange={(e) => setCatForm({ ...catForm, pf_100: numVal(e.target.value, catForm.pf_100) })}
                     />
                   </div>
+                  <div className="field" style={{ gridColumn: "1 / -1" }}>
+                    <label>Modelo de rotor</label>
+                    <select
+                      value={rotorModel}
+                      onChange={(e) => setRotorModel(e.target.value as "single_cage" | "double_cage")}
+                    >
+                      <option value="single_cage">
+                        Gaiola simples (5 parâmetros — mais rápido)
+                      </option>
+                      <option value="double_cage">
+                        Dupla gaiola / 7d (barra profunda — maior precisão em Iₚ e Cₚ/Cₙ)
+                      </option>
+                    </select>
+                  </div>
                 </div>
                 <button className="btn" onClick={handleEstimateCatalog} disabled={busy}>
                   Estimar e aplicar parâmetros
@@ -1582,14 +1891,22 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {catResult.fit_rows.map((row: Record<string, any>) => (
-                      <tr key={row.name || row.label || row.metric}>
-                        <td>{row.name || row.label || row.metric}</td>
-                        <td className="num">{fmt(row.catalog ?? row.target ?? row.catalogo, 4)}</td>
-                        <td className="num">{fmt(row.model ?? row.modelo, 4)}</td>
-                        <td className="num">{fmt(row.error_pct ?? row.erro_pct, 2)}%</td>
-                      </tr>
-                    ))}
+                    {catResult.fit_rows.map((row: Record<string, any>) => {
+                      const errVal = Number(row.error_pct ?? row.erro_pct ?? 0);
+                      const absErr = Math.abs(errVal);
+                      const errColor =
+                        absErr <= 1.0 ? "#4ade80" : absErr <= 5.0 ? "#fbbf24" : "#f87171";
+                      return (
+                        <tr key={row.name || row.label || row.metric}>
+                          <td>{row.name || row.label || row.metric}</td>
+                          <td className="num">{fmt(row.catalog ?? row.target ?? row.catalogo, 4)}</td>
+                          <td className="num">{fmt(row.model ?? row.modelo, 4)}</td>
+                          <td className="num" style={{ color: errColor, fontWeight: 600 }}>
+                            {fmt(errVal, 2)}%
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
