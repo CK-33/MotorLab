@@ -54,6 +54,13 @@ export function PageGuides({ pageId, allSections }: Props) {
             <div className="eq-card" key={note.title}>
               <div className="eq-label">{note.title}</div>
               <div style={{ fontSize: 13, color: "#cbd5e1" }}>{note.body}</div>
+              {note.equations?.map((eq) => (
+                <div key={eq.label} style={{ marginTop: 8 }}>
+                  <div style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>{eq.label}</div>
+                  <MathBlock latex={eq.latex} />
+                  {eq.note && <div className="eq-note">{eq.note}</div>}
+                </div>
+              ))}
             </div>
           ))}
           {matched.map((sec, idx) => (

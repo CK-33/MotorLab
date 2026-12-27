@@ -101,15 +101,19 @@ function regionBannerClass(region?: string): string {
 
 function rejectionReasons(a: Record<string, any>): string {
   const reasons: string[] = [];
-  if (a.i2t_cold_ok === false) reasons.push("excedeu I²t a frio");
-  if (a.i2t_hot_ok === false) reasons.push("excedeu I²t a quente");
-  if (a.rotor_energy_ok === false) reasons.push("excedeu energia térmica no rotor");
-  if (a.start_time_ok === false) reasons.push("tempo de partida excessivo");
-  if (a.voltage_drop_ok === false) reasons.push("queda de tensão excessiva");
-  if (reasons.length === 0 && !a.approved) {
-    return a.reason || a.status_reason || "limite térmico ou elétrico ultrapassado";
+  if (a.converged === false) {
+    reasons.push("não atingiu 95% de nₛ em 15 s (timeout da simulação — verifique carga/inércia)");
   }
-  return reasons.length > 0 ? reasons.join("; ") : "Dentro dos limites";
+  if (a.cold_ok === false && a.converged !== false) reasons.push("excedeu I²t a frio");
+  if (a.hot_ok === false && a.converged !== false) reasons.push("excedeu I²t a quente");
+  if (a.rotor_status === "excedido") reasons.push("excedeu energia térmica no rotor");
+  if (a.status === "APROVADO") return "Dentro dos limites (frio e quente)";
+  if (a.status === "APROVADO_SO_FRIO") {
+    return "Aprovado apenas a frio (excede I²t a quente)";
+  }
+  return reasons.length > 0
+    ? reasons.join("; ")
+    : `limite térmico ou elétrico ultrapassado (margem I²t frio: ${fmt(a.i2t_margin_cold_pct, 1)}%; quente: ${fmt(a.i2t_margin_hot_pct, 1)}%)`;
 }
 
 export default function App() {
@@ -801,7 +805,7 @@ export default function App() {
           exponent: 4.0,
           v_min_v: vLine * 0.4,
           v_max_v: vLine * 1.35,
-          n_voltages: 40,
+          n_voltages: 30,
           operating_v_line_v: vLine,
           operating_slip: 0.03,
         }),
@@ -2352,7 +2356,23 @@ export default function App() {
                     <tbody>
                       {startResult.scenarios.map((s: any, idx: number) => {
                         const a = envResult.assessments[idx] ?? {};
-                        const approved = Boolean(a.approved);
+                        const status = String(a.status || (a.approved ? "APROVADO" : "REPROVADO"));
+                        const statusClass =
+                          status === "APROVADO"
+                            ? "badge badge-ok"
+                            : status === "APROVADO_SO_FRIO"
+                              ? "badge badge-warn"
+                              : "badge badge-bad";
+                        const statusLabel =
+                          status === "APROVADO"
+                            ? "APROVADO"
+                            : status === "APROVADO_SO_FRIO"
+                              ? "SÓ FRIO"
+                              : "REPROVADO";
+                        const statusColor =
+                          status === "APROVADO" || status === "APROVADO_SO_FRIO"
+                            ? "var(--muted)"
+                            : "#fca5a5";
                         return (
                           <tr key={s.method_label}>
                             <td>{s.method_label}</td>
@@ -2362,11 +2382,9 @@ export default function App() {
                             <td className="num">{fmt(s.i2t_line_a2s, 0)}</td>
                             <td className="num">{fmt(s.rotor_energy_dissipated_j, 0)}</td>
                             <td>
-                              <span className={approved ? "badge badge-ok" : "badge badge-bad"}>
-                                {approved ? "APROVADO" : "REPROVADO"}
-                              </span>
+                              <span className={statusClass}>{statusLabel}</span>
                             </td>
-                            <td style={{ fontSize: 12, color: approved ? "var(--muted)" : "#fca5a5" }}>
+                            <td style={{ fontSize: 12, color: statusColor }}>
                               {rejectionReasons(a)}
                             </td>
                           </tr>
@@ -2375,6 +2393,13 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+                <p className="hint" style={{ fontSize: 12, marginTop: 8 }}>
+                  ΔV é a queda de tensão no barramento; não inclui a redução intencional de tensão do método.
+                  <br />
+                  I²t exibido é referido à corrente de linha (alimentador): no Autotransformador, a corrente
+                  no lado do motor é maior; em Y–Δ, o limite compara corrente de linha com a referência de
+                  rotor bloqueado em DOL.
+                </p>
 
                 <div className="grid-2">
                   <div className="card">
@@ -2411,19 +2436,19 @@ export default function App() {
                       <div className="kpi">
                         <div className="kpi-label">Aumento de R₁ (cobre)</div>
                         <div className="kpi-value">
-                          {fmt(rtResult.pair?.r1_hot_ohm / rtResult.pair?.r1_ref_ohm, 3)}×
+                          {fmt(rtResult.pair?.r1_factor, 3)}×
                         </div>
                         <div className="kpi-sub">
-                          {fmt(rtResult.pair?.r1_ref_ohm, 3)} → {fmt(rtResult.pair?.r1_hot_ohm, 3)} Ω
+                          {fmt(params.r1, 3)} → {fmt(rtResult.pair?.r1_ohm, 3)} Ω
                         </div>
                       </div>
                       <div className="kpi">
                         <div className="kpi-label">Aumento de R'₂ (alumínio)</div>
                         <div className="kpi-value">
-                          {fmt(rtResult.pair?.r2_hot_ohm / rtResult.pair?.r2_ref_ohm, 3)}×
+                          {fmt(rtResult.pair?.r2_factor, 3)}×
                         </div>
                         <div className="kpi-sub">
-                          {fmt(rtResult.pair?.r2_ref_ohm, 3)} → {fmt(rtResult.pair?.r2_hot_ohm, 3)} Ω
+                          {fmt(params.r2, 3)} → {fmt(rtResult.pair?.r2_ohm, 3)} Ω
                         </div>
                       </div>
                       <div className="kpi">
@@ -2539,23 +2564,47 @@ export default function App() {
                   </button>
                 </div>
                 {vfResult && (
-                  <SvgLineChart
-                    xLabel="Frequência (Hz)"
-                    yLabel="Torque / Tensão"
-                    series={[
-                      {
-                        label: "Torque máximo (N·m)",
-                        color: "#14b8a6",
-                        data: vfResult.envelope.map((p: any) => ({ x: p.freq_hz, y: p.torque_max_nm ?? p.torque_nm })),
-                      },
-                      {
-                        label: "Tensão de linha (V)",
-                        color: "#f59e0b",
-                        dashed: true,
-                        data: vfResult.envelope.map((p: any) => ({ x: p.freq_hz, y: p.v_line_v })),
-                      },
-                    ]}
-                  />
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                      gap: 16,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: "#14b8a6", marginBottom: 6 }}>
+                        Torque máximo (N·m)
+                      </div>
+                      <SvgLineChart
+                        xLabel="Frequência (Hz)"
+                        yLabel="Torque máximo (N·m)"
+                        series={[
+                          {
+                            label: "Torque máximo (N·m)",
+                            color: "#14b8a6",
+                            data: vfResult.envelope.map((p: any) => ({ x: p.freq_hz, y: p.t_max_nm })),
+                          },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: "#f59e0b", marginBottom: 6 }}>
+                        Tensão de linha (V)
+                      </div>
+                      <SvgLineChart
+                        xLabel="Frequência (Hz)"
+                        yLabel="Tensão de linha (V)"
+                        series={[
+                          {
+                            label: "Tensão de linha (V)",
+                            color: "#f59e0b",
+                            dashed: true,
+                            data: vfResult.envelope.map((p: any) => ({ x: p.freq_hz, y: p.v_line_v })),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </div>
                 )}
               </div>
             )}
