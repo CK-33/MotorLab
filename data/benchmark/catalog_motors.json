@@ -1,0 +1,2157 @@
+{
+  "schema_version": "1.0.0",
+  "project": "MotorLab v3.2",
+  "generated_at": "2026-12-26",
+  "total_motors": 35,
+  "tolerance_rules": {
+    "general_pct": {
+      "green_max": 5.0,
+      "amber_max": 10.0
+    },
+    "efficiency_and_speed_pct": {
+      "green_max": 1.0,
+      "amber_max": 2.0
+    }
+  },
+  "counts": {
+    "verified": 9,
+    "partial": 9,
+    "pending_datasheet": 17,
+    "audit_ready": 10,
+    "lv": 30,
+    "mv_hv": 5
+  },
+  "motors": [
+    {
+      "id": "M01_WEG_W22_5k5_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11407736",
+      "frame": "L112M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": true,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 5.5,
+        "power_cv": 7.5,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1750,
+        "slip_pct": 2.78,
+        "rated_current_a_list": [
+          20.4,
+          11.8
+        ],
+        "ref_rated_current_a": 11.8,
+        "starting_current_ratio": 7.3,
+        "no_load_current_a_list": [
+          11.6,
+          6.72
+        ],
+        "ref_no_load_current_a": 6.72,
+        "rated_torque_kgfm": 3.06,
+        "rated_torque_nm": 30.008,
+        "starting_torque_ratio": 2.5,
+        "breakdown_torque_ratio": 3.2,
+        "locked_rotor_time_cold_s": 27,
+        "locked_rotor_time_hot_s": 15,
+        "inertia_kgm2": 0.0206,
+        "efficiency_pct": {
+          "50": 89.7,
+          "75": 90.3,
+          "100": 91.0
+        },
+        "power_factor": {
+          "50": 0.58,
+          "75": 0.7,
+          "100": 0.78
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-75cv-trifasico-4p-w22-blindado-b3d-220380v"
+      ],
+      "notes": "Motor canônico já presente no MotorLab. A página lista 20,4/11,8 A (Ip/In=7,3; Cp/Cn=250%; Cmáx/Cn=320%) na descrição e 20,6/11,9 A (Cp/Cn=280%; Cmáx/Cn=330%) na tabela resumida."
+    },
+    {
+      "id": "M02_WEG_W22_7k5_4P_11407291",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11407291",
+      "frame": "132S/M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": true,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 7.5,
+        "power_cv": 10.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": [
+          25.6,
+          14.8,
+          12.8
+        ],
+        "ref_rated_current_a": 14.8,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": null,
+        "temp_rise_k": null,
+        "ip_rating": null,
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.weg.net/catalog/weg/BR/pt/compare/11407291",
+        "https://cdn.awsli.com.br/2157/2157571/arquivos/11407291_alldocuments.pdf",
+        "https://www.controleeautomacao.net/motor-eletrico-weg-10cv-4-polos-trifasico-w22-ir3-baixa-rotacao-11407291/prod-10488955/"
+      ],
+      "notes": "Referência EngCalc. Divergência de revisão entre WEG compare (26,2/15,2/13,1 A) e distribuidor (25,6/14,8/12,8 A). Completar com o PDF oficial DS11407291."
+    },
+    {
+      "id": "M03_WEG_W22_0k75_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11417378",
+      "frame": "80",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 0.75,
+        "power_cv": 1.0,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1715,
+        "slip_pct": 4.72,
+        "rated_current_a_list": [
+          2.89,
+          1.67
+        ],
+        "ref_rated_current_a": 1.67,
+        "starting_current_ratio": 7.3,
+        "no_load_current_a_list": [
+          1.65,
+          0.955
+        ],
+        "ref_no_load_current_a": 0.955,
+        "rated_torque_kgfm": 0.426,
+        "rated_torque_nm": 4.178,
+        "starting_torque_ratio": 3.0,
+        "breakdown_torque_ratio": 3.0,
+        "locked_rotor_time_cold_s": 28,
+        "locked_rotor_time_hot_s": 16,
+        "inertia_kgm2": 0.0029,
+        "efficiency_pct": {
+          "50": 82.3,
+          "75": 83.0,
+          "100": 83.0
+        },
+        "power_factor": {
+          "50": 0.63,
+          "75": 0.74,
+          "100": 0.82
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-1cv-trifasico-4p-w22-blindado-b3d",
+        "https://www.energiacompleta.com.br/motor-eletrico-trifasico-w22-ir3-premium-1cv-4p-220-380-v-60-hz-b3d-weg-11417378"
+      ],
+      "notes": "Tabela completa verificada em Dismotor (SKU 11417378)."
+    },
+    {
+      "id": "M04_WEG_W22_1k5_2P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11393461",
+      "frame": "L80",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 1.5,
+        "power_cv": 2.0,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 2,
+        "sync_speed_rpm": 3600,
+        "rated_speed_rpm": 3455,
+        "slip_pct": 4.03,
+        "rated_current_a_list": [
+          5.61,
+          3.25
+        ],
+        "ref_rated_current_a": 3.25,
+        "starting_current_ratio": 7.8,
+        "no_load_current_a_list": [
+          3.0,
+          1.74
+        ],
+        "ref_no_load_current_a": 1.74,
+        "rated_torque_kgfm": 0.423,
+        "rated_torque_nm": 4.148,
+        "starting_torque_ratio": 3.75,
+        "breakdown_torque_ratio": 3.6,
+        "locked_rotor_time_cold_s": 21,
+        "locked_rotor_time_hot_s": 12,
+        "inertia_kgm2": 0.001,
+        "efficiency_pct": {
+          "50": 82.0,
+          "75": 84.2,
+          "100": 85.5
+        },
+        "power_factor": {
+          "50": 0.68,
+          "75": 0.79,
+          "100": 0.85
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.flessak.com.br/eletrica-industrial/motores-eletricos/motor-trifasico-2cv-l80-220380v-w22-2p-11393461-weg",
+        "https://www.eletrotrafo.com.br/motor-weg-trif-2cv-3600rpm-220-380v-alto-rendimento-plus-11393461-05100288/p",
+        "https://www.linseletrica.com.br/motor-2cv-2p-220380v-60hz-b3d-ip55-w22-a-r-premium-c-11393461"
+      ],
+      "notes": "Pequena variação entre revisões (5,61/3,25 A e η=85,5% em Flessak/Eletrotrafo/Linseletrica vs 5,51 A e η=83,7% em Lilo Redutores)."
+    },
+    {
+      "id": "M05_WEG_W22_2k2_6P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11861866",
+      "frame": "L100L",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 2.2,
+        "power_cv": 3.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 440,
+        "frequency_hz": 60,
+        "poles": 6,
+        "sync_speed_rpm": 1200,
+        "rated_speed_rpm": 1155,
+        "slip_pct": 3.75,
+        "rated_current_a_list": [
+          9.34,
+          5.41,
+          4.67
+        ],
+        "ref_rated_current_a": 4.67,
+        "starting_current_ratio": 6.5,
+        "no_load_current_a_list": [
+          6.4,
+          3.71,
+          3.2
+        ],
+        "ref_no_load_current_a": 3.2,
+        "rated_torque_kgfm": 1.86,
+        "rated_torque_nm": 18.24,
+        "starting_torque_ratio": 2.7,
+        "breakdown_torque_ratio": 2.7,
+        "locked_rotor_time_cold_s": 39,
+        "locked_rotor_time_hot_s": 22,
+        "inertia_kgm2": 0.0165,
+        "efficiency_pct": {
+          "50": 83.0,
+          "75": 86.0,
+          "100": 87.0
+        },
+        "power_factor": {
+          "50": 0.49,
+          "75": 0.62,
+          "100": 0.71
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-3cv-trifasico-6p-w22-blindado-b3d-440v"
+      ],
+      "notes": "Tabela completa verificada em Dismotor (SKU 11861866)."
+    },
+    {
+      "id": "M06_WEG_W22_7k5_4P_12460579",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "12460579",
+      "frame": "132S",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 7.5,
+        "power_cv": 10.0,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1765,
+        "slip_pct": 1.94,
+        "rated_current_a_list": [
+          25.6,
+          14.8
+        ],
+        "ref_rated_current_a": 14.8,
+        "starting_current_ratio": 8.5,
+        "no_load_current_a_list": [
+          11.8,
+          6.83
+        ],
+        "ref_no_load_current_a": 6.83,
+        "rated_torque_kgfm": 4.14,
+        "rated_torque_nm": 40.6,
+        "starting_torque_ratio": 2.6,
+        "breakdown_torque_ratio": 3.5,
+        "locked_rotor_time_cold_s": 19,
+        "locked_rotor_time_hot_s": 11,
+        "inertia_kgm2": 0.0563,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 91.7
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": 0.84
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-10cv-trifasico-4p-w22-blindado-b35d-ir3",
+        "https://www.liloredutores.com.br/motor-eletrico-weg-de-10cv--1760-rpm--220-380v-trifasico-com-flange-ff-265/prod-1734264"
+      ],
+      "notes": "cos φ (100%)=0,84 de Lilo Redutores; pontos de 50% e 75% deixados null."
+    },
+    {
+      "id": "M07_WEG_W22_15kW_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11413414",
+      "frame": "160M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 15.0,
+        "power_cv": 20.0,
+        "voltage_v_list": [
+          380,
+          660
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1770,
+        "slip_pct": 1.67,
+        "rated_current_a_list": [
+          30.2,
+          17.4
+        ],
+        "ref_rated_current_a": 30.2,
+        "starting_current_ratio": 8.5,
+        "no_load_current_a_list": [
+          13.9,
+          8.0
+        ],
+        "ref_no_load_current_a": 13.9,
+        "rated_torque_kgfm": 8.25,
+        "rated_torque_nm": 80.905,
+        "starting_torque_ratio": 2.6,
+        "breakdown_torque_ratio": 2.8,
+        "locked_rotor_time_cold_s": 18,
+        "locked_rotor_time_hot_s": 10,
+        "inertia_kgm2": 0.1471,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 93.0
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": 0.81
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-20cv-trifasico-4p-w22-blindado-b3d",
+        "https://www.energiacompleta.com.br/motor-eletrico-trifasico-w22-ir3-premium-20cv-4p-380-660v-60hz-b3d-weg-11413414"
+      ],
+      "notes": "cos φ (100%)=0,81 de Energia Completa; rotação nominal 1770 rpm (Dismotor) vs 1775 rpm (Energia Completa)."
+    },
+    {
+      "id": "M08_WEG_W22_30kW_2P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11363035",
+      "frame": "200M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 30.0,
+        "power_cv": 40.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 2,
+        "sync_speed_rpm": 3600,
+        "rated_speed_rpm": 3565,
+        "slip_pct": 0.97,
+        "rated_current_a_list": [
+          104.0,
+          60.2,
+          52.0
+        ],
+        "ref_rated_current_a": 60.2,
+        "starting_current_ratio": 7.1,
+        "no_load_current_a_list": [
+          45.0,
+          26.1,
+          22.5
+        ],
+        "ref_no_load_current_a": 26.1,
+        "rated_torque_kgfm": 8.2,
+        "rated_torque_nm": 80.415,
+        "starting_torque_ratio": 3.0,
+        "breakdown_torque_ratio": 3.2,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 92.4
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-40cv-trifasico-2p-w22-blindado-b3d",
+        "https://www.weg.net/catalog/weg/BR/pt/Motores-El%C3%A9tricos/Trif%C3%A1sico---Baixa-Tens%C3%A3o/Uso-Geral/W22/W22-/W22-IR3-Premium-40-cv-2P-200M-3F-220-380-440-V-60-Hz-IC411---TFVE---B3D/p/11363035"
+      ],
+      "notes": "Falta cos φ, J e t_rb (preencher via DS11363035.pdf)."
+    },
+    {
+      "id": "M09_WEG_W22_37kW_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11397688",
+      "frame": "200L",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 37.0,
+        "power_cv": 50.0,
+        "voltage_v_list": [
+          380,
+          660
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1782,
+        "slip_pct": 1.0,
+        "rated_current_a_list": [
+          73.4,
+          42.3
+        ],
+        "ref_rated_current_a": 73.4,
+        "starting_current_ratio": 8.1,
+        "no_load_current_a_list": [
+          36.5,
+          21.0
+        ],
+        "ref_no_load_current_a": 36.5,
+        "rated_torque_kgfm": 20.2,
+        "rated_torque_nm": 198.094,
+        "starting_torque_ratio": 3.2,
+        "breakdown_torque_ratio": 3.3,
+        "locked_rotor_time_cold_s": 14,
+        "locked_rotor_time_hot_s": 8,
+        "inertia_kgm2": 0.3728,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 94.5
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-50cv-trifasico-4p-w22-blindado-b3d"
+      ],
+      "notes": "Falta apenas cos φ (preencher via DS11397688.pdf)."
+    },
+    {
+      "id": "M10_WEG_W22_55kW_6P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11097628",
+      "frame": "250S/M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 55.0,
+        "power_cv": 75.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 440,
+        "frequency_hz": 60,
+        "poles": 6,
+        "sync_speed_rpm": 1200,
+        "rated_speed_rpm": 1187,
+        "slip_pct": 1.08,
+        "rated_current_a_list": [
+          191.0,
+          111.0,
+          95.5
+        ],
+        "ref_rated_current_a": 95.5,
+        "starting_current_ratio": 7.6,
+        "no_load_current_a_list": [
+          90.0,
+          52.1,
+          45.0
+        ],
+        "ref_no_load_current_a": 45.0,
+        "rated_torque_kgfm": 45.1,
+        "rated_torque_nm": 442.28,
+        "starting_torque_ratio": 2.8,
+        "breakdown_torque_ratio": 3.0,
+        "locked_rotor_time_cold_s": 19,
+        "locked_rotor_time_hot_s": 11,
+        "inertia_kgm2": 1.38,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 94.5
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-75cv-trifasico-6p-w22-blindado-b3d-11097628"
+      ],
+      "notes": "Falta apenas cos φ (preencher via DS11097628.pdf)."
+    },
+    {
+      "id": "M11_WEG_W22_75kW_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11279383",
+      "frame": "250S/M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 75.0,
+        "power_cv": 100.0,
+        "voltage_v_list": [
+          380,
+          660
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1783,
+        "slip_pct": 0.94,
+        "rated_current_a_list": [
+          142.0,
+          82.0
+        ],
+        "ref_rated_current_a": 142.0,
+        "starting_current_ratio": 8.5,
+        "no_load_current_a_list": [
+          57.9,
+          33.3
+        ],
+        "ref_no_load_current_a": 57.9,
+        "rated_torque_kgfm": 41.0,
+        "rated_torque_nm": 402.073,
+        "starting_torque_ratio": 3.3,
+        "breakdown_torque_ratio": 3.4,
+        "locked_rotor_time_cold_s": 27,
+        "locked_rotor_time_hot_s": 15,
+        "inertia_kgm2": 1.01,
+        "efficiency_pct": {
+          "50": 94.6,
+          "75": 95.2,
+          "100": 95.4
+        },
+        "power_factor": {
+          "50": 0.68,
+          "75": 0.78,
+          "100": 0.84
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-100cv-trifasico-4p-w22-blindado-b3d-380660v"
+      ],
+      "notes": "Tabela completa verificada em Dismotor (SKU 11279383)."
+    },
+    {
+      "id": "M12_WEG_W22_110kW_4P",
+      "group": "weg_w22_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11693014",
+      "frame": "280S/M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 110.0,
+        "power_cv": 150.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 440,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1786,
+        "slip_pct": 0.78,
+        "rated_current_a_list": [
+          350.0,
+          203.0,
+          175.0
+        ],
+        "ref_rated_current_a": 175.0,
+        "starting_current_ratio": 7.9,
+        "no_load_current_a_list": [
+          107.0,
+          61.9,
+          53.5
+        ],
+        "ref_no_load_current_a": 53.5,
+        "rated_torque_kgfm": 60.0,
+        "rated_torque_nm": 588.399,
+        "starting_torque_ratio": 2.4,
+        "breakdown_torque_ratio": 2.7,
+        "locked_rotor_time_cold_s": 36,
+        "locked_rotor_time_hot_s": 20,
+        "inertia_kgm2": 2.33,
+        "efficiency_pct": {
+          "50": 94.8,
+          "75": 95.5,
+          "100": 95.8
+        },
+        "power_factor": {
+          "50": 0.75,
+          "75": 0.83,
+          "100": 0.86
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.automasul.com.br/motor-weg-w22-premium-t-150-cv-iv-polos-220380440-v-60hz-280sm-b3d-ipw55-11693014-"
+      ],
+      "notes": "Tabela completa verificada em Automasul (SKU 11693014)."
+    },
+    {
+      "id": "M13_SIEMENS_1LE1003_1k1_4P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS GP 1LE1003",
+      "code": null,
+      "frame": "90S",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 1.1,
+        "power_cv": null,
+        "voltage_v_list": [
+          230,
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.15,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://cdn.kempstoncontrols.com/files/c3ac9beeb16f253a9dbd04c018240c65/1LE1003-1DA42-1FA4.pdf"
+      ],
+      "notes": "Preencher tabela elétrica a partir do catálogo Siemens D81.1 / Innomotics Configurator."
+    },
+    {
+      "id": "M14_SIEMENS_1LE1003_5k5_4P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS GP 1LE1003",
+      "code": null,
+      "frame": "132S",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 5.5,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.15,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://cdn.kempstoncontrols.com/files/c3ac9beeb16f253a9dbd04c018240c65/1LE1003-1DA42-1FA4.pdf"
+      ],
+      "notes": "Preencher tabela elétrica a partir do catálogo Siemens D81.1 / Innomotics Configurator."
+    },
+    {
+      "id": "M15_SIEMENS_1LE1003_11kW_2P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS GP 1LE1003",
+      "code": "1LE1003-1DB23-4AB4",
+      "frame": "160M",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 11.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://cdn.plc-trade.com/pub/1430605/1le1003-1db23-4ab4-z-h01-m11-y84.pdf"
+      ],
+      "notes": "Folha oficial localizada (1LE1003-1DB23-4AB4, 11 kW 4P 400/690 V 50 Hz); valores elétricos pendentes de extração do PDF."
+    },
+    {
+      "id": "M16_SIEMENS_1LE1503_22kW_2P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS SD 1LE1503",
+      "code": "1LE1503-1EA23-4AA4",
+      "frame": "180M",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 22.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 2,
+        "sync_speed_rpm": 3000,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://cdn.plc-trade.com/pub/1433650/1le1503-1ea23-4aa4-z-b12.pdf"
+      ],
+      "notes": "Folha oficial localizada (1LE1503-1EA23-4AA4, 22 kW 2P 400/690 V 50 Hz); valores elétricos pendentes de extração do PDF."
+    },
+    {
+      "id": "M17_SIEMENS_1LE1503_45kW_6P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS SD 1LE1503",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 45.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 6,
+        "sync_speed_rpm": 1000,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [],
+      "notes": "Pendente de download do datasheet oficial Siemens/Innomotics."
+    },
+    {
+      "id": "M18_SIEMENS_1LE1503_90kW_4P",
+      "group": "siemens_1le1_lv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS SD 1LE1503",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 90.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [],
+      "notes": "Pendente de download do datasheet oficial Siemens/Innomotics."
+    },
+    {
+      "id": "M19_ABB_M2BAX_0k75_2P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M2BAX",
+      "code": "3GBA081330-BSD",
+      "frame": "80MC",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 0.75,
+        "power_cv": null,
+        "voltage_v_list": [
+          230,
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 2,
+        "sync_speed_rpm": 3000,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.0,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://www.electricautomationnetwork.com/en/abb/m2bax-80-mc-2-3gba081330-bsd-abb-cast-iron-motor-for-general-performance-075kw-230-400v-ie3-2p-mounting-",
+        "https://library.e.abb.com/public/edb87e41a82645d2a8d0932dc4652a3a/0.75KW%202P%20IE3.pdf?x-sign=MdH6eSzuFGT1LZ19araPoLEkhExanwQvbG1gBVYk14uk5m8vgfrXruxmJe2hMX89"
+      ],
+      "notes": "PDF oficial ABB localizado; extrair In, cos φ, η, Ip/In, Tp/Tn e Tmax/Tn."
+    },
+    {
+      "id": "M20_ABB_M2BAX_4k0_4P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M2BAX",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 4.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://www.hkcnppump.com/database/s01/hk/model/pdf/abb_pi_en_hk.pdf"
+      ],
+      "notes": "Pendente de extração da tabela M2BAX IE3."
+    },
+    {
+      "id": "M21_ABB_M3BP_15kW_4P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M3BP",
+      "code": "3GBP162420-ADK",
+      "frame": "160MLB",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 15.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": 1477,
+        "slip_pct": 1.53,
+        "rated_current_a_list": [
+          28.5
+        ],
+        "ref_rated_current_a": 28.5,
+        "starting_current_ratio": 8.8,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": 96.87,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": 91.1,
+          "75": 92.1,
+          "100": 92.1
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": 0.82
+        },
+        "service_factor": 1.0,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://www.hcsys.co/shop/motors/abb-3gbp162420-adk",
+        "https://www.electricautomationnetwork.com/en/abb/m3bp-160-mlb-4-3gbp162420-adl-abb-cast-iron-motor-for-process-performance-15kw-400-690v-ie3-4p-mounting-b"
+      ],
+      "notes": "Versão 400 V / 50 Hz verificada (substitui 440 V 60 Hz até baixar catálogo 60 Hz). Falta Tp/Tn, Tmax/Tn e J."
+    },
+    {
+      "id": "M22_ABB_M3BP_30kW_4P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M3BP",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 30.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://narvija.com/wp-content/uploads/2025/07/ABB-Low-voltage-Process-performance-motors-02-2024.pdf"
+      ],
+      "notes": "Pendente de extração do catálogo ABB LV Process Performance."
+    },
+    {
+      "id": "M23_ABB_M3BP_55kW_4P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M3BP",
+      "code": "3GBP252210-M",
+      "frame": "250SMA",
+      "efficiency_class": "IE4",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 55.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": 1483,
+        "slip_pct": 1.13,
+        "rated_current_a_list": [
+          100.0
+        ],
+        "ref_rated_current_a": 100.0,
+        "starting_current_ratio": 7.8,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": 354.0,
+        "starting_torque_ratio": 3.3,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": 95.4,
+          "75": 95.8,
+          "100": 95.7
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": 0.83
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://search.abb.com/library/Download.aspx?DocumentID=9AKK107424&LanguageCode=en&DocumentPartId=&Action=Launch"
+      ],
+      "notes": "Snippet oficial ABB IE4 (M3BP 250SMA 4, 400 V 50 Hz): falta apenas Tmax/Tn e J."
+    },
+    {
+      "id": "M24_ABB_M3BP_90kW_4P",
+      "group": "abb_lv",
+      "manufacturer": "ABB",
+      "family": "M3BP",
+      "code": "3GBP282230-M",
+      "frame": "280SMC",
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 90.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400,
+          690
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": 1487,
+        "slip_pct": 0.87,
+        "rated_current_a_list": [
+          130.0
+        ],
+        "ref_rated_current_a": 130.0,
+        "starting_current_ratio": 7.8,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": 481.0,
+        "starting_torque_ratio": 2.8,
+        "breakdown_torque_ratio": 2.9,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": 96.1,
+          "75": 96.4,
+          "100": 96.0
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": 0.86
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://narvija.com/wp-content/uploads/2025/07/ABB-Low-voltage-Process-performance-motors-02-2024.pdf",
+        "https://www.hcsys.co/shop/motors/abb-3gbp282230-adk"
+      ],
+      "notes": "Valores 481 N·m / 130 A correspondem ao modelo 75 kW no catálogo 02-2024 — conferir linha exata no PDF antes de auditar."
+    },
+    {
+      "id": "M25_EDGE_WEG_0k37_4P",
+      "group": "edge_cases_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11849392",
+      "frame": "71",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "verified",
+      "audit_ready": true,
+      "nameplate": {
+        "power_kw": 0.37,
+        "power_cv": 0.5,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": 1700,
+        "slip_pct": 5.56,
+        "rated_current_a_list": [
+          1.77,
+          1.02
+        ],
+        "ref_rated_current_a": 1.02,
+        "starting_current_ratio": 5.1,
+        "no_load_current_a_list": [
+          1.15,
+          0.666
+        ],
+        "ref_no_load_current_a": 0.666,
+        "rated_torque_kgfm": 0.212,
+        "rated_torque_nm": 2.079,
+        "starting_torque_ratio": 2.4,
+        "breakdown_torque_ratio": 2.7,
+        "locked_rotor_time_cold_s": 79,
+        "locked_rotor_time_hot_s": 44,
+        "inertia_kgm2": 0.0007,
+        "efficiency_pct": {
+          "50": 75.0,
+          "75": 77.5,
+          "100": 78.2
+        },
+        "power_factor": {
+          "50": 0.49,
+          "75": 0.62,
+          "100": 0.7
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-05cv-trifasico-4p-w22-blindado-b34d-220380v",
+        "https://cdn.awsli.com.br/2157/2157571/arquivos/11417336_alldocuments.pdf"
+      ],
+      "notes": "Caso extremo de baixa potência (R1 alto, escorregamento 5,56%, Ip/In=5,1)."
+    },
+    {
+      "id": "M26_EDGE_WEG_3k7_8P",
+      "group": "edge_cases_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11417414",
+      "frame": "132M/L",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 3.7,
+        "power_cv": 5.0,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 8,
+        "sync_speed_rpm": 900,
+        "rated_speed_rpm": 870,
+        "slip_pct": 3.33,
+        "rated_current_a_list": [
+          null,
+          9.16
+        ],
+        "ref_rated_current_a": 9.16,
+        "starting_current_ratio": 7.19,
+        "no_load_current_a_list": [
+          null,
+          6.25
+        ],
+        "ref_no_load_current_a": 6.25,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": 2.4,
+        "breakdown_torque_ratio": 3.0,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": 86.5
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-5cv-trifasico-8p-w22-blindado-b3d-11417414",
+        "https://www.weg.net/catalog/weg/BR/pt/Motores-El%C3%A9tricos/Trif%C3%A1sico---Baixa-Tens%C3%A3o/Uso-Geral/W22/W22-/W22-IR3-Premium-5-cv-8P-132M-L-3F-220-380-V-60-Hz-IC411---TFVE---B3D/p/11417414"
+      ],
+      "notes": "Caso extremo 8 polos (baixa rotação, alto I0/In=0,68). Ip/In=65,9/9,16≈7,19. Falta cos φ, J e t_rb (DS11417414.pdf)."
+    },
+    {
+      "id": "M27_EDGE_ABB_22kW_8P",
+      "group": "edge_cases_lv",
+      "manufacturer": "ABB",
+      "family": "M3BP",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IE3",
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 22.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          400
+        ],
+        "ref_voltage_v": 400,
+        "frequency_hz": 50,
+        "poles": 8,
+        "sync_speed_rpm": 750,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [],
+      "notes": "Caso extremo 8 polos 50 Hz; pendente de catálogo ABB M3BP 8P."
+    },
+    {
+      "id": "M28_EDGE_WEG_7k5_4P_CAT_H",
+      "group": "edge_cases_lv",
+      "manufacturer": "WEG",
+      "family": "W22 (Categoria H)",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IR3",
+      "category": "H",
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 7.5,
+        "power_cv": 10.0,
+        "voltage_v_list": [
+          220,
+          380
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [],
+      "notes": "Caso extremo de alto torque de partida (Categoria H — testa gaiola dupla vs simples)."
+    },
+    {
+      "id": "M29_EDGE_WEG_15kW_4P_IR4",
+      "group": "edge_cases_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR4 Super Premium",
+      "code": null,
+      "frame": null,
+      "efficiency_class": "IR4",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 15.0,
+        "power_cv": 20.0,
+        "voltage_v_list": [
+          380,
+          660
+        ],
+        "ref_voltage_v": 380,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [],
+      "notes": "Caso extremo de altíssimo rendimento (IR4/IE4 — testa balanço de perdas e tolerância de η <= 1%)."
+    },
+    {
+      "id": "M30_EDGE_WEG_150kW_2P",
+      "group": "edge_cases_lv",
+      "manufacturer": "WEG",
+      "family": "W22 IR3 Premium",
+      "code": "11094297",
+      "frame": "315S/M",
+      "efficiency_class": "IR3",
+      "category": "N",
+      "in_repo_preset": false,
+      "status": "partial",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 150.0,
+        "power_cv": 200.0,
+        "voltage_v_list": [
+          220,
+          380,
+          440
+        ],
+        "ref_voltage_v": 440,
+        "frequency_hz": 60,
+        "poles": 2,
+        "sync_speed_rpm": 3600,
+        "rated_speed_rpm": 3580,
+        "slip_pct": 0.56,
+        "rated_current_a_list": [
+          468.0,
+          271.0,
+          234.0
+        ],
+        "ref_rated_current_a": 234.0,
+        "starting_current_ratio": 7.7,
+        "no_load_current_a_list": [
+          148.0,
+          85.7,
+          74.0
+        ],
+        "ref_no_load_current_a": 74.0,
+        "rated_torque_kgfm": 40.8,
+        "rated_torque_nm": 400.111,
+        "starting_torque_ratio": 2.1,
+        "breakdown_torque_ratio": 2.9,
+        "locked_rotor_time_cold_s": 27,
+        "locked_rotor_time_hot_s": 15,
+        "inertia_kgm2": 2.11,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": 1.25,
+        "insulation_class": "F",
+        "temp_rise_k": 80,
+        "ip_rating": "IPW55",
+        "cooling": "IC411 - TFVE"
+      },
+      "sources": [
+        "https://www.dismotor.com.br/p/motor-eletrico-weg-200cv-trifasico-2p-w22-blindado-b3d"
+      ],
+      "notes": "Caso extremo de alta potência em BT (150 kW / 200 cv, s=0,56%). Falta apenas η e cos φ (DS11094297.pdf)."
+    },
+    {
+      "id": "M31_HV_WEG_HGF_315kW_4k16",
+      "group": "mv_hv",
+      "manufacturer": "WEG",
+      "family": "HGF",
+      "code": null,
+      "frame": "315/355/400",
+      "efficiency_class": null,
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 315.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          4160
+        ],
+        "ref_voltage_v": 4160,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://static.weg.net/medias/downloadcenter/h19/hae/WEG-hgf-low-and-high-voltage-high-performance-electric-motor-range-broa017-brochure-english.pdf"
+      ],
+      "notes": "MT/AT 4,16 kV — requer ficha técnica WEG HGF gerada no portal WEG / catálogo completo."
+    },
+    {
+      "id": "M32_HV_WEG_MLINE_630kW_6k6",
+      "group": "mv_hv",
+      "manufacturer": "WEG",
+      "family": "M Line / HGF",
+      "code": null,
+      "frame": "450",
+      "efficiency_class": null,
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 630.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          6600
+        ],
+        "ref_voltage_v": 6600,
+        "frequency_hz": 60,
+        "poles": 4,
+        "sync_speed_rpm": 1800,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": null
+      },
+      "sources": [],
+      "notes": "MT/AT 6,6 kV — requer ficha técnica WEG sob consulta (M Line / HGF)."
+    },
+    {
+      "id": "M33_HV_WEG_MLINE_1250kW_13k8",
+      "group": "mv_hv",
+      "manufacturer": "WEG",
+      "family": "M Line",
+      "code": null,
+      "frame": null,
+      "efficiency_class": null,
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 1250.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          13800
+        ],
+        "ref_voltage_v": 13800,
+        "frequency_hz": 60,
+        "poles": 6,
+        "sync_speed_rpm": 1200,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": null
+      },
+      "sources": [],
+      "notes": "AT 13,8 kV — testa escala numérica de alta impedância (V²/P elevado) e escorregamento muito baixo."
+    },
+    {
+      "id": "M34_HV_ABB_AMI_500kW_6k6",
+      "group": "mv_hv",
+      "manufacturer": "ABB",
+      "family": "AMI / HXR / NXR",
+      "code": "NXR 400MF4 (ref)",
+      "frame": "400",
+      "efficiency_class": null,
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 500.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          6600
+        ],
+        "ref_voltage_v": 6600,
+        "frequency_hz": 50,
+        "poles": 4,
+        "sync_speed_rpm": 1500,
+        "rated_speed_rpm": 1488,
+        "slip_pct": 0.8,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP55",
+        "cooling": "IC411"
+      },
+      "sources": [
+        "https://www.indiamart.com/abb/abb-ht-motors.html",
+        "https://www.wedrivepower.com/products/abb-hxr-hv-en/"
+      ],
+      "notes": "MT/AT 6,6 kV 50 Hz — requer datasheet oficial ABB (AMI/NXR/HXR)."
+    },
+    {
+      "id": "M35_HV_SIEMENS_1000kW_11kV_2P",
+      "group": "mv_hv",
+      "manufacturer": "Siemens / Innomotics",
+      "family": "SIMOTICS HV",
+      "code": "1NA1502-6AT10-0CA0",
+      "frame": "500",
+      "efficiency_class": null,
+      "category": null,
+      "in_repo_preset": false,
+      "status": "pending_datasheet",
+      "audit_ready": false,
+      "nameplate": {
+        "power_kw": 1000.0,
+        "power_cv": null,
+        "voltage_v_list": [
+          11000
+        ],
+        "ref_voltage_v": 11000,
+        "frequency_hz": 50,
+        "poles": 2,
+        "sync_speed_rpm": 3000,
+        "rated_speed_rpm": null,
+        "slip_pct": null,
+        "rated_current_a_list": null,
+        "ref_rated_current_a": null,
+        "starting_current_ratio": null,
+        "no_load_current_a_list": null,
+        "ref_no_load_current_a": null,
+        "rated_torque_kgfm": null,
+        "rated_torque_nm": null,
+        "starting_torque_ratio": null,
+        "breakdown_torque_ratio": null,
+        "locked_rotor_time_cold_s": null,
+        "locked_rotor_time_hot_s": null,
+        "inertia_kgm2": null,
+        "efficiency_pct": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "power_factor": {
+          "50": null,
+          "75": null,
+          "100": null
+        },
+        "service_factor": null,
+        "insulation_class": "F",
+        "temp_rise_k": null,
+        "ip_rating": "IP65",
+        "cooling": null
+      },
+      "sources": [
+        "https://dac-electric.com/wp-content/uploads/2015/09/Siemens-Simotics-H-Compact.pdf"
+      ],
+      "notes": "AT 11 kV 50 Hz 2 polos (1000 kW, carcaça 500). Extrair In, cos φ, η, Ip/In, Tp/Tn e Tmax/Tn do datasheet oficial."
+    }
+  ]
+}

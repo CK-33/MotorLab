@@ -32,7 +32,7 @@ def test_presets_simulate_and_operating_point() -> None:
     pr = client.get("/api/v1/presets")
     assert pr.status_code == 200
     data = pr.json()
-    assert data["count"] == 2
+    assert data["count"] == len(data["presets"])
     assert any("WEG W22 7.5 kW" in p["name"] for p in data["presets"])
     assert not any("MD-1" in p["name"] for p in data["presets"])
 
@@ -62,6 +62,60 @@ def test_presets_simulate_and_operating_point() -> None:
         "Atrito e ventilação",
         "Suplementares",
     ]
+
+
+def test_verified_benchmark_catalog_presets_and_estimation() -> None:
+    response = client.get("/api/v1/presets")
+    assert response.status_code == 200
+    presets = response.json()["presets"]
+    verified = [preset for preset in presets if preset.get("selectable_for_estimation")]
+    expected_ids = {
+        "M01_WEG_W22_5k5_4P",
+        "M03_WEG_W22_0k75_4P",
+        "M04_WEG_W22_1k5_2P",
+        "M05_WEG_W22_2k2_6P",
+        "M06_WEG_W22_7k5_4P_12460579",
+        "M07_WEG_W22_15kW_4P",
+        "M11_WEG_W22_75kW_4P",
+        "M12_WEG_W22_110kW_4P",
+        "M25_EDGE_WEG_0k37_4P",
+    }
+    assert {preset["catalog_id"] for preset in verified} == expected_ids
+    assert sum(preset["catalog_code"] == "11407736" for preset in presets) == 1
+    assert not any(preset.get("catalog_id") == "M21_ABB_M3BP_15kW_4P" for preset in presets)
+    assert {preset["design_class"] for preset in verified} == {"B"}
+
+    missing_partial_load_data = next(
+        preset for preset in verified if preset["catalog_id"] == "M06_WEG_W22_7k5_4P_12460579"
+    )
+    assert missing_partial_load_data["eff_75_pct"] is None
+    assert missing_partial_load_data["pf_50"] is None
+
+    estimate = client.post(
+        "/api/v1/estimation/catalog",
+        json={
+            "poles": missing_partial_load_data["poles"],
+            "frequency": missing_partial_load_data["frequency"],
+            "v_line": missing_partial_load_data["v_line"],
+            "rated_kw": missing_partial_load_data["rated_kw"],
+            "rated_rpm": missing_partial_load_data["rated_rpm"],
+            "rated_current": missing_partial_load_data["rated_current"],
+            "no_load_current": missing_partial_load_data["no_load_current"],
+            "ip_in": missing_partial_load_data["ip_in"],
+            "cp_cn": missing_partial_load_data["cp_cn"],
+            "cmax_cn": missing_partial_load_data["cmax_cn"],
+            "eff_100_pct": missing_partial_load_data["eff_100_pct"],
+            "pf_100": missing_partial_load_data["pf_100"],
+            "eff_75_pct": missing_partial_load_data["eff_75_pct"],
+            "eff_50_pct": missing_partial_load_data["eff_50_pct"],
+            "pf_75": missing_partial_load_data["pf_75"],
+            "pf_50": missing_partial_load_data["pf_50"],
+            "design_class": missing_partial_load_data["design_class"],
+            "use_refine": False,
+        },
+    )
+    assert estimate.status_code == 200
+    assert "parameters" in estimate.json()
 
 
 def test_bench_tests_and_markdown_report() -> None:

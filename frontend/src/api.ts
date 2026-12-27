@@ -37,24 +37,32 @@ export interface PresetItem {
   v_line: number;
   frequency: number;
   rated_kw: number;
-  rated_rpm?: number;
-  rated_current?: number;
-  no_load_current?: number;
-  ip_in?: number;
-  cp_cn?: number;
-  cmax_cn?: number;
-  eff_100_pct?: number;
-  eff_75_pct?: number;
-  eff_50_pct?: number;
-  pf_100?: number;
-  pf_75?: number;
-  pf_50?: number;
-  inertia_kgm2: number;
-  rated_torque_nm: number;
+  rated_rpm?: number | null;
+  rated_current?: number | null;
+  no_load_current?: number | null;
+  ip_in?: number | null;
+  cp_cn?: number | null;
+  cmax_cn?: number | null;
+  eff_100_pct?: number | null;
+  eff_75_pct?: number | null;
+  eff_50_pct?: number | null;
+  pf_100?: number | null;
+  pf_75?: number | null;
+  pf_50?: number | null;
+  inertia_kgm2?: number | null;
+  rated_torque_nm?: number | null;
   loss_iron_w?: number;
   loss_fw_w?: number;
   params?: CircuitParams;
   custom?: boolean;
+  catalog_id?: string;
+  catalog_code?: string;
+  catalog_verified?: boolean;
+  catalog_imported?: boolean;
+  selectable_for_estimation?: boolean;
+  manufacturer?: string;
+  family?: string;
+  design_class?: string;
 }
 
 export interface ExplanationSection {

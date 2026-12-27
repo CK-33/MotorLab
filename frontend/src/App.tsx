@@ -17,6 +17,23 @@ type ParamSourceMode = "manual" | "tests" | "catalog";
 type LabTab = "dq" | "vf" | "sat";
 type ParamOrigin = "medida" | "inferida" | "assumida" | "calculada";
 
+interface CatalogEstimateForm {
+  rated_kw: number;
+  rated_rpm: number;
+  rated_current: number;
+  no_load_current: number;
+  ip_in: number;
+  cp_cn: number;
+  cmax_cn: number;
+  eff_100_pct: number;
+  pf_100: number;
+  eff_75_pct: number | null;
+  eff_50_pct: number | null;
+  pf_75: number | null;
+  pf_50: number | null;
+  design_class: string;
+}
+
 const DEFAULT_PARAMS: CircuitParams = {
   r1: 0.5,
   x1: 1.0,
@@ -52,6 +69,11 @@ const WEG_DEFAULT_CATALOG = {
   cmax_cn: 3.1,
   eff_100_pct: 89.6,
   pf_100: 0.82,
+  eff_75_pct: 89.5,
+  eff_50_pct: 89.0,
+  pf_75: 0.70,
+  pf_50: 0.58,
+  design_class: "B",
 };
 
 const NAV: { id: Screen; label: string }[] = [
@@ -121,6 +143,7 @@ export default function App() {
   const [health, setHealth] = useState<"online" | "offline">("offline");
   const [presets, setPresets] = useState<PresetItem[]>([]);
   const [presetName, setPresetName] = useState("WEG W22 5.5 kW — Cód. 11407736 (Catálogo)");
+  const [presetFilter, setPresetFilter] = useState("");
   const [explanations, setExplanations] = useState<ExplanationSection[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -214,7 +237,7 @@ export default function App() {
   const [testResult, setTestResult] = useState<Record<string, any> | null>(null);
 
   // Catalog estimation (coherent default matching WEG W22 5.5 kW)
-  const [catForm, setCatForm] = useState(WEG_DEFAULT_CATALOG);
+  const [catForm, setCatForm] = useState<CatalogEstimateForm>(WEG_DEFAULT_CATALOG);
   const [catResult, setCatResult] = useState<Record<string, any> | null>(null);
 
   // Simulation & Operating Point
@@ -252,6 +275,25 @@ export default function App() {
   const [contract, setContract] = useState<Record<string, any> | null>(null);
 
   const syncRpm = useMemo(() => (120 * freq) / poles, [freq, poles]);
+  const selectedPreset = presets.find((preset) => preset.name === presetName);
+  const visiblePresets = useMemo(() => {
+    const query = presetFilter.trim().toLocaleLowerCase("pt-BR");
+    if (!query) return presets;
+    return presets.filter((preset) =>
+      [
+        preset.name,
+        preset.manufacturer,
+        preset.family,
+        preset.catalog_code,
+        String(preset.rated_kw),
+        `${preset.rated_kw} kW`,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("pt-BR")
+        .includes(query)
+    );
+  }, [presets, presetFilter]);
 
   useEffect(() => {
     Promise.allSettled([api.health(), api.presets(), api.explanations()]).then(
@@ -272,10 +314,10 @@ export default function App() {
     setVLine(found.v_line);
     setFreq(found.frequency);
     setPoles(found.poles);
-    setInertia(found.inertia_kgm2);
+    if (found.inertia_kgm2 != null) setInertia(found.inertia_kgm2);
     setLoad((prev) => ({
       ...prev,
-      torque_nm: found.rated_torque_nm,
+      ...(found.rated_torque_nm != null ? { torque_nm: found.rated_torque_nm } : {}),
       speed_rpm: found.rated_rpm ?? Math.round((120 * found.frequency) / found.poles * 0.97),
       power_w: Math.round(found.rated_kw * 1000),
     }));
@@ -307,6 +349,11 @@ export default function App() {
         cmax_cn: found.cmax_cn ?? 3.1,
         eff_100_pct: found.eff_100_pct ?? 89.6,
         pf_100: found.pf_100 ?? 0.82,
+        eff_75_pct: found.catalog_imported ? found.eff_75_pct ?? null : 89.5,
+        eff_50_pct: found.catalog_imported ? found.eff_50_pct ?? null : 89.0,
+        pf_75: found.catalog_imported ? found.pf_75 ?? null : 0.70,
+        pf_50: found.catalog_imported ? found.pf_50 ?? null : 0.58,
+        design_class: found.design_class ?? "B",
       });
       if (found.rated_current) {
         setLimIn(found.rated_current);
@@ -1007,13 +1054,41 @@ export default function App() {
           </div>
 
           <div className="preset-bar">
-            <select value={presetName} onChange={(e) => applyPreset(e.target.value)}>
-              {presets.map((p) => (
-                <option key={p.custom ? `${p.name} (Personalizado)` : p.name} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <div className="preset-selector">
+              <input
+                className="preset-filter"
+                type="search"
+                aria-label="Buscar motores por fabricante, potência, código ou família"
+                placeholder="Buscar fabricante, potência, código ou família"
+                value={presetFilter}
+                onChange={(e) => setPresetFilter(e.target.value)}
+              />
+              <select
+                aria-label="Preset de motor"
+                value={presetName}
+                onChange={(e) => applyPreset(e.target.value)}
+              >
+                {selectedPreset && !visiblePresets.some((p) => p.name === presetName) && (
+                  <option value={presetName}>
+                    {selectedPreset.name} — selecionado, fora do filtro
+                  </option>
+                )}
+                {visiblePresets.map((p) => (
+                  <option key={p.custom ? `${p.name} (Personalizado)` : p.name} value={p.name}>
+                    {p.name}
+                    {p.catalog_verified ? " · Catálogo verificado" : ""}
+                  </option>
+                ))}
+                {visiblePresets.length === 0 && (
+                  <option value="" disabled>
+                    Nenhum outro preset corresponde à busca
+                  </option>
+                )}
+              </select>
+              {selectedPreset?.catalog_verified && (
+                <span className="badge badge-ok">Catálogo verificado</span>
+              )}
+            </div>
             <button className="btn btn-ghost no-print" onClick={handleGenerateReport} disabled={busy}>
               Relatório / Imprimir
             </button>

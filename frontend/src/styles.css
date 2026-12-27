@@ -152,6 +152,22 @@ body {
   flex-wrap: wrap;
 }
 
+.preset-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preset-filter {
+  width: 300px;
+  max-width: 70vw;
+}
+
+.preset-selector select {
+  max-width: 380px;
+}
+
 select,
 input {
   background: var(--surface-2);

@@ -256,12 +256,18 @@ def _run_starting_results(
     )
 
 
-def _weg_preset_payload(name: str, ref: CatalogMotor) -> dict[str, Any]:
+def _weg_preset_payload(
+    name: str,
+    ref: CatalogMotor,
+    *,
+    catalog_code: str,
+) -> dict[str, Any]:
     cat = weg_catalog(ref)
     rated_kw = float(cat.rated_power) / 1e3
     return {
         "name": name,
         "source": "catalog",
+        "catalog_code": catalog_code,
         "poles": int(cat.poles),
         "v_line": float(cat.v_line),
         "frequency": float(cat.frequency),
@@ -283,6 +289,90 @@ def _weg_preset_payload(name: str, ref: CatalogMotor) -> dict[str, Any]:
         "loss_iron_w": float(MD1_LOSSES.iron),
         "loss_fw_w": float(MD1_LOSSES.friction_windage),
     }
+
+
+_BENCHMARK_CATALOG_PATH = (
+    Path(__file__).resolve().parents[3] / "data" / "benchmark" / "catalog_motors.json"
+)
+_DESIGN_CLASS_BY_CATEGORY = {"N": "B", "H": "C"}
+_CATALOG_ESTIMATION_FIELDS = (
+    "rated_rpm",
+    "rated_current",
+    "no_load_current",
+    "ip_in",
+    "cp_cn",
+    "cmax_cn",
+    "eff_100_pct",
+    "pf_100",
+)
+
+
+def _verified_benchmark_presets() -> list[dict[str, Any]]:
+    catalog = json.loads(_BENCHMARK_CATALOG_PATH.read_text(encoding="utf-8"))
+    presets: list[dict[str, Any]] = []
+    for motor in catalog["motors"]:
+        if motor.get("status") != "verified":
+            continue
+        nameplate = motor["nameplate"]
+        efficiency = nameplate.get("efficiency_pct") or {}
+        power_factor = nameplate.get("power_factor") or {}
+        values = {
+            "rated_rpm": nameplate.get("rated_speed_rpm"),
+            "rated_current": nameplate.get("ref_rated_current_a"),
+            "no_load_current": nameplate.get("ref_no_load_current_a"),
+            "ip_in": nameplate.get("starting_current_ratio"),
+            "cp_cn": nameplate.get("starting_torque_ratio"),
+            "cmax_cn": nameplate.get("breakdown_torque_ratio"),
+            "eff_100_pct": efficiency.get("100"),
+            "pf_100": power_factor.get("100"),
+        }
+        required_metadata = (
+            nameplate.get("power_kw"),
+            nameplate.get("ref_voltage_v"),
+            nameplate.get("frequency_hz"),
+            nameplate.get("poles"),
+        )
+        if any(values[field] is None for field in _CATALOG_ESTIMATION_FIELDS):
+            continue
+        if any(value is None for value in required_metadata):
+            continue
+
+        category = motor.get("category")
+        if category not in _DESIGN_CLASS_BY_CATEGORY:
+            raise ValueError(
+                f"Categoria ABNT/IEC desconhecida no catálogo: {category!r}"
+            )
+
+        code = str(motor["code"])
+        presets.append(
+            {
+                "name": (
+                    f"{motor['manufacturer']} {motor['family']} "
+                    f"{nameplate['power_kw']:g} kW — Cód. {code}"
+                ),
+                "source": "catalog",
+                "catalog_id": motor["id"],
+                "catalog_code": code,
+                "catalog_verified": True,
+                "catalog_imported": True,
+                "selectable_for_estimation": True,
+                "manufacturer": motor["manufacturer"],
+                "family": motor["family"],
+                "design_class": _DESIGN_CLASS_BY_CATEGORY[category],
+                "poles": nameplate["poles"],
+                "v_line": nameplate["ref_voltage_v"],
+                "frequency": nameplate["frequency_hz"],
+                "rated_kw": nameplate["power_kw"],
+                **values,
+                "eff_75_pct": efficiency.get("75"),
+                "eff_50_pct": efficiency.get("50"),
+                "pf_75": power_factor.get("75"),
+                "pf_50": power_factor.get("50"),
+                "inertia_kgm2": nameplate.get("inertia_kgm2"),
+                "rated_torque_nm": nameplate.get("rated_torque_nm"),
+            }
+        )
+    return presets
 
 
 _CUSTOM_PRESETS_PATH = Path(__file__).resolve().parents[3] / "presets_custom.json"
@@ -309,14 +399,40 @@ def _write_custom_presets(items: list[dict[str, Any]]) -> None:
 
 def list_presets() -> dict[str, Any]:
     canonical = [
-        _weg_preset_payload("WEG W22 5.5 kW — Cód. 11407736 (Catálogo)", WEG_11407736),
-        _weg_preset_payload("WEG W22 7.5 kW — Cód. 11407291 (Catálogo)", WEG_11407291),
+        _weg_preset_payload(
+            "WEG W22 5.5 kW — Cód. 11407736 (Catálogo)",
+            WEG_11407736,
+            catalog_code="11407736",
+        ),
+        _weg_preset_payload(
+            "WEG W22 7.5 kW — Cód. 11407291 (Catálogo)",
+            WEG_11407291,
+            catalog_code="11407291",
+        ),
+    ]
+    benchmark = _verified_benchmark_presets()
+    benchmark_by_code = {preset["catalog_code"]: preset for preset in benchmark}
+    for preset in canonical:
+        verified = benchmark_by_code.get(preset["catalog_code"])
+        if verified:
+            for key in (
+                "catalog_id",
+                "catalog_verified",
+                "selectable_for_estimation",
+                "manufacturer",
+                "family",
+                "design_class",
+            ):
+                preset[key] = verified[key]
+    canonical_codes = {preset["catalog_code"] for preset in canonical}
+    benchmark_additions = [
+        preset for preset in benchmark if preset["catalog_code"] not in canonical_codes
     ]
     custom = [
         {**p, "machine_type": p.get("machine_type", "induction")}
         for p in _load_custom_presets()
     ]
-    presets = canonical + custom
+    presets = canonical + benchmark_additions + custom
     return {"count": len(presets), "presets": presets}
 
 
