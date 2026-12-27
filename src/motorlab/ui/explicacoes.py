@@ -743,6 +743,62 @@ SECTIONS = (
         source="Método de mínimos quadrados não lineares (scipy.optimize.least_squares).",
     ),
     Section(
+        id="dupla_gaiola",
+        title="Dupla gaiola e efeito pelicular",
+        intro=(
+            "O modelo de gaiola simples (R'₂ constante) costuma errar a partida em motores reais "
+            "de barra profunda ou dupla gaiola (como WEG W22) devido ao **efeito pelicular**: "
+            "em alta frequência rotórica na partida (s -> 1, f_r ≈ f₁), a corrente se concentra "
+            "na gaiola externa (maior resistência R_o, menor dispersão X_o); em regime nominal "
+            "(s << 1, f_r ≈ 1–3 Hz), distribui-se para a gaiola interna (menor resistência R_i, "
+            "maior dispersão X_i). O estimador **7d** modela esses dois ramos em paralelo."
+        ),
+        equations=(
+            Equation("Frequência rotórica", r"f_r = s \cdot f_1"),
+            Equation(
+                "Gaiola externa (partida)",
+                r"Z_o(s) = \dfrac{R_o}{s} + j X_o",
+                "Ramo de maior resistência e menor reatância de dispersão.",
+            ),
+            Equation(
+                "Gaiola interna (regime)",
+                r"Z_i(s) = \dfrac{R_i}{s} + j X_i",
+                "Ramo de menor resistência e maior reatância de dispersão.",
+            ),
+            Equation(
+                "Equivalente em paralelo",
+                (
+                    r"Z_{2,\text{eq}}(s) = "
+                    r"\left( \dfrac{1}{Z_o(s)} + \dfrac{1}{Z_i(s)} \right)^{-1}"
+                    r" = \dfrac{Z_o(s)\, Z_i(s)}{Z_o(s) + Z_i(s)}"
+                ),
+            ),
+        ),
+        code=(
+            "motorlab.machines.induction.estimation.double_cage_7d:estimate_double_cage_7d",
+            "motorlab.machines.induction.rotor:DoubleCage",
+        ),
+        tests=(
+            "tests/test_double_cage_7d.py",
+            "tests/test_rotor_double_cage.py",
+        ),
+        assumptions=(
+            "Regime permanente senoidal equilibrado na frequência fundamental.",
+            "Dois ramos rotóricos em paralelo representando o efeito pelicular.",
+        ),
+        limitations=(
+            (
+                "Subdeterminação: sem pontos de vale (C_mín/s_mín) ou curva completa de catálogo, "
+                "o ajuste 7d é exploratório."
+            ),
+            (
+                "Não misture métricas de dois modelos diferentes (gaiola simples e dupla gaiola) "
+                "em um mesmo resultado híbrido."
+            ),
+        ),
+        source="Estimador 7d (double_cage_7d.py) — modelo de dupla gaiola em paralelo.",
+    ),
+    Section(
         id="limites",
         title="11. O que o modelo não faz (e o que isso significa)",
         intro=(

@@ -50,3 +50,7 @@ Desktop.ini
 
 # Generated example outputs
 examples/output/
+
+# Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
