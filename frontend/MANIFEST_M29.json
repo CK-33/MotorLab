@@ -1,0 +1,109 @@
+{
+  "module": "M29",
+  "project": "MotorLab",
+  "version": "3.2",
+  "description": "Paridade de UX com Streamlit, guias por pagina (Como usar / Como funcionamos) e launcher 1-clique Iniciar_MotorLab.bat",
+  "file_count": 20,
+  "files": [
+    {
+      "path": "Iniciar_MotorLab.bat",
+      "size_bytes": 550,
+      "sha256": "0bf377c816c0754332926019d062e8ff64231c6f5fef795e821b4840fcff2474"
+    },
+    {
+      "path": "docs/Mini_Relatorio_Cientifico_M29_MotorLab_v3.pdf",
+      "size_bytes": 186616,
+      "sha256": "eb756e070ad33e57d43384aab16ea08762a46a2e63a72ea8a26674029b954c7d"
+    },
+    {
+      "path": "docs/PROMPT_DEPLOY_M29.md",
+      "size_bytes": 2283,
+      "sha256": "efafaf69ccdec4e1069e3e83fd71d965f89a5a4834848a744a60ef009869a7e8"
+    },
+    {
+      "path": "docs/decisoes/029_gemini_paridade_ux_launcher_m29.md",
+      "size_bytes": 2311,
+      "sha256": "b12f8fdc2a83f4aad1eb9ebeecfac3bdc13ce5667e5c4c0a595acf9abcb0769a"
+    },
+    {
+      "path": "frontend/index.html",
+      "size_bytes": 303,
+      "sha256": "69a8021b36aca822949c768b149b43c341f59422704b8c82396b8d816c908461"
+    },
+    {
+      "path": "frontend/package.json",
+      "size_bytes": 459,
+      "sha256": "24736d82f2e5e347bcc55b5ddcc49f9747114213bea9de19731e73833cf7ed19"
+    },
+    {
+      "path": "frontend/src/App.tsx",
+      "size_bytes": 72430,
+      "sha256": "a3a9011fb9f5432140d55d5bb8a65cb7d14c942f201e3d96adefacf40cb58e9d"
+    },
+    {
+      "path": "frontend/src/api.ts",
+      "size_bytes": 4814,
+      "sha256": "1df35f393b18505ccd3cb8650c6b587099b068c639e48cf7eb770469536bd312"
+    },
+    {
+      "path": "frontend/src/components/PageGuides.tsx",
+      "size_bytes": 4579,
+      "sha256": "98633ef5e44be6bc386f3d11383208ef7736c3b5cc8747ea186e0125655fcb8c"
+    },
+    {
+      "path": "frontend/src/components/SvgLineChart.tsx",
+      "size_bytes": 6778,
+      "sha256": "36076582ec60353f357b3b7cabceef1741dc58188b90e3756a73900236585512"
+    },
+    {
+      "path": "frontend/src/data/guides.ts",
+      "size_bytes": 4791,
+      "sha256": "5316d9a1dc702bbc8a9b60490c0360434c31ee19ff9ce7398808ce03d9175b4b"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "size_bytes": 231,
+      "sha256": "f659a6fc89e7d6f647c669d29d50661129450d13d90469baffb6fa02db8b4432"
+    },
+    {
+      "path": "frontend/src/styles.css",
+      "size_bytes": 9040,
+      "sha256": "3cfb0f1190a72546bbb71b389b3f1eda00ab703cd7f60a083da465723f7e50e5"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "size_bytes": 409,
+      "sha256": "5cb813fa644b57ff3c3c4d53c23bcf8431be240a6500916e1bf65370ba59f6d6"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "size_bytes": 283,
+      "sha256": "dd4c87cb21ac40919ba5590a144bd699008e034f9e085de8fc7975ca93be4629"
+    },
+    {
+      "path": "src/motorlab/api/__init__.py",
+      "size_bytes": 139,
+      "sha256": "091a0c46ec30eb9a9533c7f0f049a311f62dd455d13eb78bee7fc10bfbc7e4d8"
+    },
+    {
+      "path": "src/motorlab/api/app.py",
+      "size_bytes": 5726,
+      "sha256": "123cdbf27c86439c26c67600a6f52ebaa748609048d75111d1ea1454ec41b8d2"
+    },
+    {
+      "path": "src/motorlab/api/schemas.py",
+      "size_bytes": 9487,
+      "sha256": "6b4d79514e938137b5353b28fd05318dc68b2c00cf97b841bf84a1df4a097614"
+    },
+    {
+      "path": "src/motorlab/api/service.py",
+      "size_bytes": 28335,
+      "sha256": "c14bb796489db78da443c080298a3ad9797807cc7ed9f90de48e5f275ac3b8c8"
+    },
+    {
+      "path": "tests/test_api.py",
+      "size_bytes": 3902,
+      "sha256": "c74d59ad7bed74d46ef4c2cd360bb52da3bcfb20fa132fc9041630ce52012fcf"
+    }
+  ]
+}

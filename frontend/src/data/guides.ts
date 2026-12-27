@@ -9,17 +9,11 @@ export const PAGE_GUIDES: Record<string, PageGuideConfig> = {
     howToUse: [
       "1. Escolha primeiro um preset no topo (WEG W22 ou uma máquina personalizada criada pelo botão 'Nova máquina').",
       "2. Selecione apenas UMA fonte de parâmetros: 'Digitar valores' (se você já tem R₁, X₁, Xₘ, R'₂ e X'₂), 'Calcular a partir de ensaios' (dados de laboratório IEEE Std 112) ou 'Estimar a partir de placa / catálogo'.",
-      "3. Na aba de catálogo, escolha 'Gaiola simples' para uma estimativa rápida de 5 parâmetros ou 'Dupla gaiola (7d)' quando quiser maior fidelidade em Iₚ e Cₚ/Cₙ para motores de barra profunda.",
-      "4. Na tabela de comparação com a placa, use as cores da coluna Erro (%): verde (|erro| ≤ 1%, dentro da tolerância), âmbar (1% < |erro| ≤ 5%) e vermelho (|erro| > 5%, desvio relevante).",
+      "3. Na aba de catálogo, ao clicar em 'Estimar e aplicar parâmetros', os dois modelos (Gaiola simples e Dupla gaiola 7d) são avaliados e exibidos lado a lado. Escolha explicitamente UM único modelo ativo para usar na simulação — nunca misture métricas de modelos diferentes.",
+      "4. Na tabela de comparação com a placa, use as cores da coluna Erro (%): regra geral de catálogo ≤ 5% (verde), 5–10% (âmbar), > 10% (vermelho); para rendimento (η) e rotação nominal (n), a tolerância é mais rígida: ≤ 1% (verde), 1–2% (âmbar), > 2% (vermelho).",
       "5. Nunca misture dados de placa de dois motores diferentes e observe sempre o selo ao lado de cada parâmetro: Medida, Calculada, Inferida ou Assumida.",
     ],
-    sectionIds: ["convencoes", "ensaios", "estimador", "refino"],
-    extraNotes: [
-      {
-        title: "Gaiola simples vs. Dupla gaiola (7d)",
-        body: "Em motores reais de barra profunda ou dupla gaiola, o efeito pelicular em frequência de rotor fr = 60 Hz na partida empurra a corrente para a parte superior da barra, elevando a resistência efetiva R'₂ e reduzindo a reatância. Por isso o modelo de gaiola simples (R'₂ constante) costuma subestimar ou errar Iₚ e Cₚ/Cₙ. O estimador 7d / dupla gaiola modela duas gaiolas em paralelo (externa Rₒ + jXₒ e interna Rᵢ + jXᵢ), melhorando o ajuste simultâneo de partida e regime nominal. Ainda assim, pequenas diferenças residuais podem continuar existindo por saturação magnética e arredondamento dos dados de catálogo.",
-      },
-    ],
+    sectionIds: ["convencoes", "ensaios", "estimador", "refino", "dupla_gaiola"],
   },
   simulacao: {
     howToUse: [

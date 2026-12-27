@@ -147,7 +147,11 @@ export default function App() {
     x2: "",
   });
   const [newPresetName, setNewPresetName] = useState("");
-  const [rotorModel, setRotorModel] = useState<"single_cage" | "double_cage">("single_cage");
+  const [activeRotorModel, setActiveRotorModel] = useState<"single_cage" | "double_cage">("single_cage");
+  const [catResultSingle, setCatResultSingle] = useState<any>(null);
+  const [catResultDouble, setCatResultDouble] = useState<any>(null);
+  const [catErrorSingle, setCatErrorSingle] = useState<string | null>(null);
+  const [catErrorDouble, setCatErrorDouble] = useState<string | null>(null);
   const [showNewMachineModal, setShowNewMachineModal] = useState(false);
   const [newMachineType, setNewMachineType] = useState<"induction">("induction");
   const [newMachineSource, setNewMachineSource] = useState<"manual" | "tests" | "catalog">("manual");
@@ -549,35 +553,85 @@ export default function App() {
     );
   }
 
+  function applyCatalogResult(res: any) {
+    if (!res) return;
+    setCatResult(res);
+    setParams(res.parameters);
+    setLoss((prev) => ({
+      ...prev,
+      iron_w: res.loss?.iron ?? res.loss?.iron_w ?? prev.iron_w,
+      friction_windage_w:
+        res.loss?.friction_windage ?? res.loss?.friction_windage_w ?? prev.friction_windage_w,
+      rated_kw: catForm.rated_kw,
+    }));
+    setParamOrigins({
+      r1: (res.circuit_quantities?.r1?.origin ?? "inferida") as ParamOrigin,
+      x1: (res.circuit_quantities?.x1?.origin ?? "inferida") as ParamOrigin,
+      xm: (res.circuit_quantities?.xm?.origin ?? "inferida") as ParamOrigin,
+      r2: (res.circuit_quantities?.r2?.origin ?? "inferida") as ParamOrigin,
+      x2: (res.circuit_quantities?.x2?.origin ?? "inferida") as ParamOrigin,
+    });
+  }
+
+  function selectActiveRotorModel(model: "single_cage" | "double_cage") {
+    setActiveRotorModel(model);
+    const chosen = model === "double_cage" ? catResultDouble : catResultSingle;
+    if (chosen) applyCatalogResult(chosen);
+  }
+
   async function handleEstimateCatalog() {
-    await wrap(
-      () =>
-        api.estimateCatalog({
-          poles,
-          frequency: freq,
-          v_line: vLine,
-          ...catForm,
-          use_refine: true,
-          rotor_model: rotorModel,
-        }),
-      (res) => {
-        setCatResult(res);
-        setParams(res.parameters);
-        setLoss((prev) => ({
-          ...prev,
-          iron_w: res.loss?.iron ?? prev.iron_w,
-          friction_windage_w: res.loss?.friction_windage ?? prev.friction_windage_w,
-          rated_kw: catForm.rated_kw,
-        }));
-        setParamOrigins({
-          r1: (res.circuit_quantities?.r1?.origin ?? "inferida") as ParamOrigin,
-          x1: (res.circuit_quantities?.x1?.origin ?? "inferida") as ParamOrigin,
-          xm: (res.circuit_quantities?.xm?.origin ?? "inferida") as ParamOrigin,
-          r2: (res.circuit_quantities?.r2?.origin ?? "inferida") as ParamOrigin,
-          x2: (res.circuit_quantities?.x2?.origin ?? "inferida") as ParamOrigin,
-        });
+    setBusy(true);
+    setError(null);
+    setCatErrorSingle(null);
+    setCatErrorDouble(null);
+    try {
+      const baseBody = {
+        poles,
+        frequency: freq,
+        v_line: vLine,
+        ...catForm,
+        use_refine: true,
+      };
+      const [singleRes, doubleRes] = await Promise.allSettled([
+        api.estimateCatalog({ ...baseBody, rotor_model: "single_cage" }),
+        api.estimateCatalog({ ...baseBody, rotor_model: "double_cage" }),
+      ]);
+
+      const sVal = singleRes.status === "fulfilled" ? singleRes.value : null;
+      const dVal = doubleRes.status === "fulfilled" ? doubleRes.value : null;
+      const sErr =
+        singleRes.status === "rejected"
+          ? singleRes.reason instanceof Error
+            ? singleRes.reason.message
+            : String(singleRes.reason)
+          : null;
+      const dErr =
+        doubleRes.status === "rejected"
+          ? doubleRes.reason instanceof Error
+            ? doubleRes.reason.message
+            : String(doubleRes.reason)
+          : null;
+
+      setCatResultSingle(sVal);
+      setCatResultDouble(dVal);
+      setCatErrorSingle(sErr);
+      setCatErrorDouble(dErr);
+
+      const preferred = activeRotorModel === "double_cage" ? dVal : sVal;
+      const fallback = preferred ?? sVal ?? dVal;
+      if (fallback) {
+        if (!preferred && dVal && activeRotorModel === "single_cage") {
+          setActiveRotorModel("double_cage");
+        } else if (!preferred && sVal && activeRotorModel === "double_cage") {
+          setActiveRotorModel("single_cage");
+        }
+        applyCatalogResult(fallback);
+      } else {
+        setError(sErr || dErr || "Falha ao estimar parâmetros a partir do catálogo.");
       }
-    );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function runSimulationAndOp(targetSpeed = opSpeed) {
@@ -1814,10 +1868,12 @@ export default function App() {
                     />
                   </div>
                   <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>Modelo de rotor</label>
+                    <label>Modelo de rotor ativo na simulação</label>
                     <select
-                      value={rotorModel}
-                      onChange={(e) => setRotorModel(e.target.value as "single_cage" | "double_cage")}
+                      value={activeRotorModel}
+                      onChange={(e) =>
+                        selectActiveRotorModel(e.target.value as "single_cage" | "double_cage")
+                      }
                     >
                       <option value="single_cage">
                         Gaiola simples (5 parâmetros — mais rápido)
@@ -1874,43 +1930,100 @@ export default function App() {
               />
             </div>
 
-            {catResult && catResult.fit_rows?.length > 0 && (
-              <div className="card">
-                <h3>Comparação com os dados de placa</h3>
-                <p className="hint">
-                  Diferença entre os valores informados no catálogo e os calculados pelo modelo
-                  estimado.
-                </p>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Grandeza</th>
-                      <th className="num">Catálogo</th>
-                      <th className="num">Modelo</th>
-                      <th className="num">Erro (%)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {catResult.fit_rows.map((row: Record<string, any>) => {
-                      const errVal = Number(row.error_pct ?? row.erro_pct ?? 0);
-                      const absErr = Math.abs(errVal);
-                      const errColor =
-                        absErr <= 1.0 ? "#4ade80" : absErr <= 5.0 ? "#fbbf24" : "#f87171";
-                      return (
-                        <tr key={row.name || row.label || row.metric}>
-                          <td>{row.name || row.label || row.metric}</td>
-                          <td className="num">{fmt(row.catalog ?? row.target ?? row.catalogo, 4)}</td>
-                          <td className="num">{fmt(row.model ?? row.modelo, 4)}</td>
-                          <td className="num" style={{ color: errColor, fontWeight: 600 }}>
-                            {fmt(errVal, 2)}%
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            {(catResultSingle?.fit_rows?.length > 0 || catResultDouble?.fit_rows?.length > 0) && (() => {
+              const singleRows: Record<string, any>[] = catResultSingle?.fit_rows ?? [];
+              const doubleRows: Record<string, any>[] = catResultDouble?.fit_rows ?? [];
+              const baseRows = singleRows.length > 0 ? singleRows : doubleRows;
+
+              const errColorFor = (label: string, errVal: number) => {
+                const absErr = Math.abs(errVal);
+                const lower = label.toLowerCase();
+                const isStrict =
+                  lower.includes("rendimento") ||
+                  lower.includes("rotação") ||
+                  lower.includes("rotacao") ||
+                  lower.includes("η") ||
+                  lower.startsWith("n ");
+                if (isStrict) {
+                  return absErr <= 1.0 ? "#4ade80" : absErr <= 2.0 ? "#fbbf24" : "#f87171";
+                }
+                return absErr <= 5.0 ? "#4ade80" : absErr <= 10.0 ? "#fbbf24" : "#f87171";
+              };
+
+              return (
+                <div className="card">
+                  <h3>Comparação com os dados de placa</h3>
+                  <p className="hint" style={{ marginBottom: 10 }}>
+                    Tolerância geral: ≤ 5% (verde), 5–10% (amarelo), &gt; 10% (vermelho). Para
+                    rendimento (η) e rotação nominal (n): ≤ 1% (verde), 1–2% (amarelo), &gt; 2%
+                    (vermelho).
+                  </p>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Grandeza</th>
+                        <th className="num">Catálogo</th>
+                        <th className="num">Simples</th>
+                        <th className="num">Erro (%)</th>
+                        <th className="num">Dupla gaiola</th>
+                        <th className="num">Erro (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {baseRows.map((row: Record<string, any>) => {
+                        const label = String(row.name || row.label || row.metric || "");
+                        const sRow = singleRows.find(
+                          (r) => String(r.name || r.label || r.metric || "") === label
+                        );
+                        const dRow = doubleRows.find(
+                          (r) => String(r.name || r.label || r.metric || "") === label
+                        );
+                        const sErr = sRow ? Number(sRow.error_pct ?? sRow.erro_pct) : null;
+                        const dErr = dRow ? Number(dRow.error_pct ?? dRow.erro_pct) : null;
+                        return (
+                          <tr key={label}>
+                            <td>{label}</td>
+                            <td className="num">
+                              {fmt(row.catalog ?? row.target ?? row.catalogo, 4)}
+                            </td>
+                            <td className="num">
+                              {sRow ? fmt(sRow.model ?? sRow.modelo, 4) : "—"}
+                            </td>
+                            <td
+                              className="num"
+                              style={{
+                                color: sErr !== null ? errColorFor(label, sErr) : "#94a3b8",
+                                fontWeight: sErr !== null ? 600 : 400,
+                              }}
+                            >
+                              {sErr !== null ? `${fmt(sErr, 2)}%` : "—"}
+                            </td>
+                            <td className="num">
+                              {dRow ? fmt(dRow.model ?? dRow.modelo, 4) : "—"}
+                            </td>
+                            <td
+                              className="num"
+                              style={{
+                                color: dErr !== null ? errColorFor(label, dErr) : "#94a3b8",
+                                fontWeight: dErr !== null ? 600 : 400,
+                              }}
+                            >
+                              {dErr !== null ? `${fmt(dErr, 2)}%` : "—"}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  {(catErrorSingle || catErrorDouble) && (
+                    <p className="hint" style={{ color: "#fbbf24", marginTop: 10 }}>
+                      {catErrorSingle ? `Gaiola simples: ${catErrorSingle} ` : ""}
+                      {catErrorDouble ? `Dupla gaiola (7d): ${catErrorDouble}` : ""}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </>
         )}
 
@@ -2109,18 +2222,26 @@ export default function App() {
                           <th>Método</th>
                           <th className="num">Corrente (A)</th>
                           <th className="num">Torque (N·m)</th>
-                          <th className="num">I / I_direta</th>
-                          <th className="num">T / T_direta</th>
+                          <th className="num">I / I direta</th>
+                          <th className="num">T / T direta</th>
                         </tr>
                       </thead>
                       <tbody>
                         {simResult.starting_table.map((row: any) => (
-                          <tr key={row.method || row.metodo}>
-                            <td>{row.method || row.metodo}</td>
-                            <td className="num">{fmt(row.current_a ?? row.corrente_a, 1)}</td>
-                            <td className="num">{fmt(row.torque_nm ?? row.torque, 1)}</td>
-                            <td className="num">{fmt(row.current_ratio ?? row.i_ratio, 3)}</td>
-                            <td className="num">{fmt(row.torque_ratio ?? row.t_ratio, 3)}</td>
+                          <tr key={row["Método"] ?? row.method ?? row.metodo}>
+                            <td>{row["Método"] ?? row.method ?? row.metodo}</td>
+                            <td className="num">
+                              {fmt(row["Corrente de linha (A)"] ?? row.current_a ?? row.corrente_a, 1)}
+                            </td>
+                            <td className="num">
+                              {fmt(row["Torque (N·m)"] ?? row.torque_nm ?? row.torque, 1)}
+                            </td>
+                            <td className="num">
+                              {fmt(row["Corrente (rel. à direta)"] ?? row.current_ratio ?? row.i_ratio, 3)}
+                            </td>
+                            <td className="num">
+                              {fmt(row["Torque (rel. à direta)"] ?? row.torque_ratio ?? row.t_ratio, 3)}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

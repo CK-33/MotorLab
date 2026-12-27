@@ -460,8 +460,8 @@ def compute_operating_point(req: OperatingPointRequest) -> dict[str, Any]:
         },
         {
             "label": "Ferro",
-            "watts": bal.p_fe,
-            "pct_input": (100.0 * bal.p_fe / p_in) if p_in > 0 else None,
+            "watts": bal.p_iron,
+            "pct_input": (100.0 * bal.p_iron / p_in) if p_in > 0 else None,
             "origin": "assumida",
         },
         {
@@ -478,8 +478,8 @@ def compute_operating_point(req: OperatingPointRequest) -> dict[str, Any]:
         },
         {
             "label": "Suplementares",
-            "watts": bal.p_sup,
-            "pct_input": (100.0 * bal.p_sup / p_in) if p_in > 0 else None,
+            "watts": bal.p_stray,
+            "pct_input": (100.0 * bal.p_stray / p_in) if p_in > 0 else None,
             "origin": "assumida",
         },
     ]

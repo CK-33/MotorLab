@@ -1,15 +1,23 @@
-"""Aplicacao FastAPI fina para o MotorLab v3.2."""
+"""Aplicacao FastAPI fina para o MotorLab v3.2 (serve tambem frontend/dist)."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from motorlab.api import service
 from motorlab.api.schemas import (
+    BenchTestsRequest,
     CatalogEstimateRequest,
+    CustomPresetIn,
     DQTransientRequest,
     EngCalcContractRequest,
+    OperatingPointRequest,
+    ReportMarkdownRequest,
     SaturationRequest,
     SimulateMotorRequest,
     StartingCompareRequest,
@@ -18,14 +26,16 @@ from motorlab.api.schemas import (
     VFDriveRequest,
 )
 
+_FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+
 
 def create_app() -> FastAPI:
     api = FastAPI(
         title="MotorLab API",
         version="3.2.0",
         description=(
-            "API REST fina do MotorLab expondo estimacao, curvas, dinamica "
-            "M19-M22, fisica operacional M23-M25 e contrato EngCalc v1 (M26)."
+            "API REST do MotorLab v3.2 com paridade completa ao Streamlit, "
+            "dinâmica eletromecânica, física operacional e contrato EngCalc v1."
         ),
     )
     api.add_middleware(
@@ -49,10 +59,38 @@ def create_app() -> FastAPI:
     def presets() -> dict:
         return service.list_presets()
 
+    @api.post("/api/v1/presets/custom")
+    def add_custom_preset(req: CustomPresetIn) -> dict:
+        try:
+            return service.save_custom_preset(req)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @api.delete("/api/v1/presets/custom/{name}")
+    def remove_custom_preset(name: str) -> dict:
+        try:
+            return service.delete_custom_preset(name)
+        except Exception as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @api.post("/api/v1/motors/simulate")
     def simulate(req: SimulateMotorRequest) -> dict:
         try:
             return service.simulate_motor(req)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @api.post("/api/v1/motors/operating-point")
+    def operating_point(req: OperatingPointRequest) -> dict:
+        try:
+            return service.compute_operating_point(req)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @api.post("/api/v1/estimation/tests")
+    def estimate_tests(req: BenchTestsRequest) -> dict:
+        try:
+            return service.estimate_from_bench_tests(req)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -112,9 +150,30 @@ def create_app() -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @api.post("/api/v1/reports/markdown")
+    def report_markdown(req: ReportMarkdownRequest) -> dict:
+        try:
+            return service.generate_markdown_report(req)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @api.get("/api/v1/docs/explanations")
     def explanations() -> dict:
         return service.get_explanations()
+
+    if _FRONTEND_DIST.is_dir():
+        assets_dir = _FRONTEND_DIST / "assets"
+        if assets_dir.is_dir():
+            api.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+        @api.get("/{full_path:path}")
+        def spa_fallback(full_path: str):
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="Endpoint não encontrado")
+            candidate = _FRONTEND_DIST / full_path
+            if candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(_FRONTEND_DIST / "index.html")
 
     return api
 
