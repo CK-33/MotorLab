@@ -88,14 +88,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new Error(
-      "Não foi possível conectar ao servidor do MotorLab (porta 8000). Abra o app usando Iniciar_MotorLab.bat."
+      "Não foi possível conectar ao servidor do MotorLab. Abra o app usando Iniciar_MotorLab.bat."
     );
   }
   if (!res.ok) {
     const text = (await res.text()).trim();
     if (res.status === 500 && !text) {
       throw new Error(
-        "Servidor FastAPI offline na porta 8000. Abra pelo Iniciar_MotorLab.bat ou rode o uvicorn."
+        "Servidor FastAPI offline. Abra pelo Iniciar_MotorLab.bat ou rode o uvicorn."
       );
     }
     try {
